@@ -2518,6 +2518,7 @@
 "Entre de novo na área restrita.": "Vuelve a entrar al área restringida.",
 "Linktree": "Linktree",
 "Status do WhatsApp": "Estado de WhatsApp",
+"Grupo Amigos do Parque Retiro (Facebook)": "Grupo Amigos del Parque Retiro (Facebook)",
 "Painel de visitantes": "Panel de visitantes",
 "Ontem": "Ayer",
 "Mês anterior": "Mes anterior",
