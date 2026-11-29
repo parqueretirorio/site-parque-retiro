@@ -656,10 +656,11 @@ window.PR_COMUNICACAO = { STATUS, abrir(me, root, H) {
   R.tipos = el => catalogo(el, { chave: 'com_tipos', get: tipos, campo: 'tipo', icone: 'fa-photo-video', titulo: 'Tipos de publicação', novo: 'Novo tipo de publicação', intro: 'Formatos das publicações (post, carrossel, vídeo...). Acrescente outros quando surgirem.' });
   R.emkt = el => { if (!window.PR_COM_EMKT) { el.innerHTML = '<p class="vazio">Não foi possível carregar os comunicados por e-mail (arquivo com-emailmkt.js).</p>'; return; } window.PR_COM_EMKT.abrir(el, { db, esc, uid, me }); };
   R.brief = el => { if (!window.PR_COM_BRIEFING) { el.innerHTML = '<p class="vazio">Não foi possível carregar o briefing (arquivo com-briefing.js).</p>'; return; } window.PR_COM_BRIEFING.abrir(el, { db, esc, $, uid, me, projs }); };
+  R.drive = el => { if (!window.PR_COM_DRIVE) { el.innerHTML = '<p class="vazio">Não foi possível carregar os arquivos do Drive (arquivo com-drive.js).</p>'; return; } window.PR_COM_DRIVE.abrir(el, { esc, projs }); };
   R.fixas = el => D.gerirFixas(el, H, true, m => { msg = m; draw(); });
 
   /* ---------- Estrutura da aba ---------- */
-  const SUBS_COLAB = [['colab', 'Minhas publicações'], ['brief', 'Briefing para o Claude']], SUBS_EXTRA = [['equipe', 'Equipe e convidados'], ['arq', 'Arquivos'], ['ind', 'Indicadores'], ['conect', 'Conectores']];
+  const SUBS_COLAB = [['colab', 'Minhas publicações'], ['brief', 'Briefing para o Claude']], SUBS_EXTRA = [['equipe', 'Equipe e convidados'], ['arq', 'Arquivos'], ['drive', 'Arquivos do Drive'], ['ind', 'Indicadores'], ['conect', 'Conectores']];
   const subsAtuais = () => !gestor ? SUBS_COLAB : (CB ? SUBS.concat(SUBS_EXTRA) : SUBS);
   const draw = () => {
     root.innerHTML = `<div class="tabs sub no-print" role="tablist">${subsAtuais().map(t => `<button class="tab-btn${t[0] === sub ? ' active' : ''}" data-s="${t[0]}">${esc(t[1])}${t[0] === 'pub' && devidas() ? ` <span class="badge-status" style="background:#a31d21;color:#fff" title="Publicações atrasadas ou para hoje">${devidas()}</span>` : ''}</button>`).join('')}</div><div id="com-sub"></div>`;

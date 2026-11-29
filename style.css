@@ -1472,3 +1472,6 @@ body.modo-app #tab pre, body.modo-app #tab code { white-space: pre-wrap; word-br
   .pa-passos li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 8px 4px; font-size: .78rem; line-height: 1.25; overflow-wrap: anywhere; }
   .pa-passos li > span:first-child { margin-right: 0; }
 }
+
+.galeria-drive{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:24px}.galeria-drive img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
+.dv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.dv-item{border:1px solid #d6dde3;border-radius:8px;padding:8px;background:#fff}.dv-mini{height:90px;display:flex;align-items:center;justify-content:center;background:#eef2f5;border-radius:6px;font-size:28px;color:#3d4f60;overflow:hidden}.dv-mini img{width:100%;height:100%;object-fit:cover}.dv-nome{font-size:.85rem;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dv-acoes{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}

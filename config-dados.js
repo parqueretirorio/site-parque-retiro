@@ -15,6 +15,8 @@ window.PR_CONFIG_DADOS = {
     url: 'https://yhzsuokwglznehvbclwd.supabase.co',
     chavePublica: 'sb_publishable_0ctrZKumwET1OtLe7jVMKw_AxyzJAuR'
   },        // string, ou função () => 'token da sessão' (definida pelo login real, fase seguinte)
+  // Google Drive (álbum do site e arquivos das campanhas). Só vira true DEPOIS de implantar o Apps Script e os segredos no Supabase (docs: claude/drive-integracao).
+  drive: { ativo: false },
   // Contato direto: chat ao vivo (Tawk.to) + e-mail, no lugar do botão do WhatsApp (o Canal e a Comunidade do WhatsApp não mudam).
   // Para ligar: ativo: true e id = 'PROPRIEDADE/WIDGET' (do endereço do widget no Tawk.to, Administração › Widget de chat).
   // Esse código é público (não é senha). Enquanto ativo for false, o botão do WhatsApp continua como está.
