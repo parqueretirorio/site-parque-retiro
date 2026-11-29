@@ -9,7 +9,9 @@
     .then(r => r.ok ? r.json() : null).then(j => {
       if (!j || !j.ok || !j.fotos || !j.fotos.length) return;
       const grupos = {}; j.fotos.forEach(f => { (grupos[f.evento || 'Fotos do Parque'] = grupos[f.evento || 'Fotos do Parque'] || []).push(f); });
-      alvo.innerHTML = Object.keys(grupos).map(ev => `<h2 class="section-title"><i class="fas fa-images"></i> ${esc(ev)}</h2><div class="galeria-drive">${grupos[ev].map(f =>
-        `<a href="https://lh3.googleusercontent.com/d/${esc(f.id)}=w1600" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(f.nome.replace(/\.[a-z0-9]+$/i, ''))}" src="https://lh3.googleusercontent.com/d/${esc(f.id)}=w600"></a>`).join('')}</div>`).join('');
+      const PRIM = 24, foto = f => `<a href="https://lh3.googleusercontent.com/d/${esc(f.id)}=w1600" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(f.nome.replace(/\.[a-z0-9]+$/i, ''))}" src="https://lh3.googleusercontent.com/d/${esc(f.id)}=w600"></a>`;
+      alvo.innerHTML = Object.keys(grupos).map((ev, i) => { const l = grupos[ev];
+        return `<h2 class="section-title"><i class="fas fa-images"></i> ${esc(ev)} <small>(${l.length} fotos)</small></h2><div class="galeria-drive" data-g="${i}">${l.slice(0, PRIM).map(foto).join('')}</div>${l.length > PRIM ? `<p><button type="button" class="btn-visit" data-mais="${i}">Ver todas as ${l.length} fotos</button></p>` : ''}`; }).join('');
+      alvo.querySelectorAll('[data-mais]').forEach(b => b.onclick = () => { const i = b.dataset.mais, l = grupos[Object.keys(grupos)[i]]; alvo.querySelector('[data-g="' + i + '"]').innerHTML = l.map(foto).join(''); b.parentNode.remove(); });
     }).catch(() => {});
 })();

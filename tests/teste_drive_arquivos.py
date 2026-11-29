@@ -21,6 +21,7 @@ async def main():
         await pg.evaluate("t=>{const b=document.querySelector(`[data-tab=${t}]`);const c=b&&b.closest('.area-col');if(c&&!c.classList.contains('aberta')&&!document.querySelector('.areas.inicio'))c.querySelector('.area-titulo').click()}","comunicacao")
         await pg.click('[data-tab="comunicacao"]')
         # desligado
+        await pg.evaluate("PR_CONFIG_DADOS.drive.ativo=false")
         await pg.click('[data-s="drive"]')
         ok('ainda não estão ligados' in await pg.inner_text('#com-sub'),"desligado: mostra aviso e não chama o servidor")
         ok(await pg.evaluate("(window.__chamadas||[]).length")==0,"nenhuma chamada ao Drive enquanto desligado")
