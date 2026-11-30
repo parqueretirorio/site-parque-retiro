@@ -21,6 +21,10 @@ function doPost(e) {
     if (a === 'cur_fotos') return curFotos(c.onde, c.evento, c.de, c.n);
     if (a === 'cur_miniaturas') return curMiniaturas(c.ids);
     if (a === 'cur_mover') return curMover(c.ids, c.para, c.evento, c.quem);
+    if (a === 'ev_pasta') return evPasta(c.evId, c.nome, null);
+    if (a === 'ev_ativar') return evPasta(c.evId, c.nome, !!c.ativo);
+    if (a === 'foto_info') return fotoInfo(c.codigo);
+    if (a === 'foto_enviar') return fotoEnviar(c.codigo, c.arquivo, c.autor);
     var pasta = pastaCampanha(c.projetoId, c.nome, a === 'listar' || a === 'enviar');
     if (!pasta) return erro('Pasta da campanha não encontrada.');
     if (a === 'listar') {
@@ -122,4 +126,47 @@ function curMover(ids, para, evento, quem) {
   }
   var cache = CacheService.getScriptCache(); cache.removeAll([chaveCur('fotos', evento), chaveCur('publicadas', evento)]);
   return ok({ movidas: movidas, falhas: falhas });
+}
+
+// ---------- Pasta por evento + envio de fotos por link (30/11/2026) ----------
+// Cada evento tem a pasta "Fotos / [nome do evento]" (restrita). A descrição da pasta guarda: pr_ev:(código do evento);pr_up:(código secreto do link);pr_on:1 (envio aberto) ou 0.
+function codigoNovo() { var s = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', o = '', i; for (i = 0; i < 16; i++) o += s.charAt(Math.floor(Math.random() * s.length)); return o; }
+function metaPasta(p) { var m = {}; String(p.getDescription() || '').split(';').forEach(function (x) { var k = x.indexOf(':'); if (k > 0) m[x.substring(0, k).trim()] = x.substring(k + 1).trim(); }); return m; }
+function gravaMeta(p, ev, cod, on) { p.setDescription('pr_ev:' + ev + ';pr_up:' + cod + ';pr_on:' + (on ? '1' : '0')); }
+function evPasta(evId, nome, ativar) { // cria (ou acha) a pasta do evento; ativar = true/false muda o envio; null só consulta
+  var base = ladoAlbum('fotos', true), id = String(evId || '').replace(/[^A-Za-z0-9_-]/g, '').substring(0, 60), it, f, m, achada = null, porNome = null, nl = limpo(nome);
+  if (!id) return erro('Evento não informado.');
+  it = base.getFolders();
+  while (it.hasNext()) { f = it.next(); m = metaPasta(f); if (m.pr_ev === id) { achada = f; break; } if (f.getName() === nl && !m.pr_ev && !porNome) porNome = f; }
+  if (!achada) { achada = porNome || base.createFolder(nl); gravaMeta(achada, id, codigoNovo(), true); }
+  m = metaPasta(achada);
+  if (ativar !== null && ativar !== undefined) { gravaMeta(achada, id, m.pr_up, ativar); m = metaPasta(achada); }
+  CacheService.getScriptCache().put('cod:' + m.pr_up, achada.getId(), 21600);
+  return ok({ codigo: m.pr_up, ativo: m.pr_on === '1', pasta: achada.getName() });
+}
+function pastaPorCodigo(cod) {
+  cod = String(cod || '').replace(/[^A-Za-z0-9]/g, '');
+  if (cod.length < 10) return null;
+  var cache = CacheService.getScriptCache(), id = cache.get('cod:' + cod), f;
+  if (id) { try { f = DriveApp.getFolderById(id); if (metaPasta(f).pr_up === cod) return f; } catch (x) { /* pasta mudou: procura de novo */ } }
+  var base = ladoAlbum('fotos', false); if (!base) return null;
+  var it = base.getFolders();
+  while (it.hasNext()) { f = it.next(); if (metaPasta(f).pr_up === cod) { cache.put('cod:' + cod, f.getId(), 21600); return f; } }
+  return null;
+}
+function fotoInfo(cod) {
+  var f = pastaPorCodigo(cod); if (!f) return erro('Link inválido.');
+  return ok({ evento: f.getName(), ativo: metaPasta(f).pr_on === '1' });
+}
+function fotoEnviar(cod, arq, autor) {
+  var f = pastaPorCodigo(cod); if (!f) return erro('Link inválido.');
+  if (metaPasta(f).pr_on !== '1') return erro('O envio de fotos deste evento foi encerrado.');
+  if (!arq || !IMG.test(String(arq.tipo || ''))) return erro('Formato não aceito. Envie JPG, PNG ou WebP.');
+  var cache = CacheService.getScriptCache(), hora = Utilities.formatDate(new Date(), 'GMT-3', 'yyyyMMddHH'), chave = 'up:' + String(cod).substring(0, 20) + ':' + hora, n = Number(cache.get(chave) || 0);
+  if (n >= 250) return erro('Muitas fotos nesta hora. Tente de novo daqui a pouco.');
+  cache.put(chave, String(n + 1), 3600);
+  var quem = limpo(autor || 'sem nome').substring(0, 40), data = Utilities.formatDate(new Date(), 'GMT-3', 'yyyyMMdd-HHmmss');
+  var b = Utilities.newBlob(Utilities.base64Decode(arq.base64), arq.tipo, data + ' - ' + quem + ' - ' + limpo(arq.nome));
+  var novo = f.createFile(b); novo.setDescription('enviada por ' + quem + ' em ' + data + ' (autorização de uso marcada)');
+  return ok({});
 }

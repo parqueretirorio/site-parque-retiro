@@ -59,6 +59,16 @@ const LIMITE_ENVIO_B64 = Math.ceil(8 * 1024 * 1024 * 4 / 3);
 
 let cacheAlbum = { ate: 0, dados: [] as any[] };
 
+// Limite simples por endereço (envio público de fotos): no máximo 60 fotos por 10 minutos por visitante.
+const envios = new Map<string, { n: number; ate: number }>();
+function limite(req: Request): boolean {
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'x', agora = Date.now();
+  const e = envios.get(ip);
+  if (!e || e.ate < agora) { envios.set(ip, { n: 1, ate: agora + 600000 }); if (envios.size > 5000) envios.clear(); return true; }
+  e.n++; return e.n <= 60;
+}
+const LIMITE_FOTO_B64 = Math.ceil(3 * 1024 * 1024 * 4 / 3);
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return resp(req, 405, { erro: 'Método não permitido.' });
@@ -71,6 +81,22 @@ Deno.serve(async (req: Request) => {
       if (r.status !== 200) return resp(req, r.status, r.corpo);
       cacheAlbum = { ate: Date.now() + 60000, dados: r.corpo.fotos || [] };
       return resp(req, 200, { ok: true, fotos: cacheAlbum.dados });
+    }
+    if (acao === 'foto_info' || acao === 'foto_enviar') { // públicas: só funcionam com o código secreto do link de envio do evento
+      const codigo = String(c.codigo || '');
+      if (!/^[A-Za-z0-9]{10,40}$/.test(codigo)) return resp(req, 400, { erro: 'Link inválido.' });
+      if (acao === 'foto_info') { const r = await apps({ acao, codigo }); return resp(req, r.status, r.corpo); }
+      if (!limite(req)) return resp(req, 429, { erro: 'Muitos envios em pouco tempo. Aguarde alguns minutos.' });
+      const a = c.arquivo || {};
+      if (!/^image\/(jpeg|png|webp)$/.test(String(a.tipo || ''))) return resp(req, 400, { erro: 'Formato não aceito. Envie JPG, PNG ou WebP.' });
+      if (String(a.base64 || '').length > LIMITE_FOTO_B64) return resp(req, 413, { erro: 'Foto grande demais (limite de 3 MB).' });
+      const r = await apps({ acao, codigo, autor: String(c.autor || '').slice(0, 40), arquivo: { nome: String(a.nome || 'foto.jpg').slice(0, 80), tipo: a.tipo, base64: a.base64 } });
+      return resp(req, r.status, r.corpo);
+    }
+    if (acao === 'ev_pasta' || acao === 'ev_ativar') { // equipe: cria/consulta a pasta do evento e abre/encerra o envio
+      if (!await quemPode(req, ['album', 'comunicacao'])) return resp(req, 403, { erro: 'Sem permissão.' });
+      const r = await apps({ acao, evId: String(c.evId || '').slice(0, 60), nome: String(c.nome || '').slice(0, 100), ativo: !!c.ativo });
+      return resp(req, r.status, r.corpo);
     }
     if (acao.startsWith('cur_')) { // curadoria das fotos (Álbum): Administrador, Responsável pelo Álbum ou pela Comunicação
       const quem = await quemPode(req, ['album', 'comunicacao']);
