@@ -82,6 +82,7 @@ Deno.serve(async (req: Request) => {
       cacheAlbum = { ate: Date.now() + 60000, dados: r.corpo.fotos || [] };
       return resp(req, 200, { ok: true, fotos: cacheAlbum.dados });
     }
+    if (acao === 'foto_abertos') { const r = await apps({ acao }); return resp(req, r.status, r.corpo); } // pública: eventos com envio de fotos aberto
     if (acao === 'foto_info' || acao === 'foto_enviar') { // públicas: só funcionam com o código secreto do link de envio do evento
       const codigo = String(c.codigo || '');
       if (!/^[A-Za-z0-9]{10,40}$/.test(codigo)) return resp(req, 400, { erro: 'Link inválido.' });
@@ -95,7 +96,7 @@ Deno.serve(async (req: Request) => {
     }
     if (acao === 'ev_pasta' || acao === 'ev_ativar') { // equipe: cria/consulta a pasta do evento e abre/encerra o envio
       if (!await quemPode(req, ['album', 'comunicacao'])) return resp(req, 403, { erro: 'Sem permissão.' });
-      const r = await apps({ acao, evId: String(c.evId || '').slice(0, 60), nome: String(c.nome || '').slice(0, 100), ativo: !!c.ativo });
+      const r = await apps({ acao, evId: String(c.evId || '').slice(0, 60), nome: String(c.nome || '').slice(0, 100), ativo: !!c.ativo, dt: String(c.dt || '').slice(0, 10), pub: c.pub === undefined || c.pub === null ? null : !!c.pub });
       return resp(req, r.status, r.corpo);
     }
     if (acao.startsWith('cur_')) { // curadoria das fotos (Álbum): Administrador, Responsável pelo Álbum ou pela Comunicação

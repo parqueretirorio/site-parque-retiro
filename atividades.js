@@ -236,7 +236,7 @@ function abrir(me, root, H) {
     }
     root.querySelectorAll('[data-fotos]').forEach(b => b.onclick = () => { const a = lista().find(x => x.id === b.dataset.fotos); if (a && window.PR_EVENTO_FOTOS) window.PR_EVENTO_FOTOS.abrir(a); });
     root.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { S.part = b.dataset.part; S.msg = ''; draw(); window.scrollTo(0, 0); });
-    root.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => { const l = lista(), x = l.find(a => a.id === b.dataset.pub); if (!x || !podeEd(x)) return; x.status = x.status === 'publicada' ? 'rascunho' : 'publicada'; x.atualizadoEm = new Date().toISOString(); db.set('atividades', l); S.msg = x.status === 'publicada' ? 'Atividade publicada no site.' : 'Atividade retirada do site (voltou a rascunho).'; draw(); });
+    root.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => { const l = lista(), x = l.find(a => a.id === b.dataset.pub); if (!x || !podeEd(x)) return; x.status = x.status === 'publicada' ? 'rascunho' : 'publicada'; x.atualizadoEm = new Date().toISOString(); db.set('atividades', l); if (window.PR_EVENTO_FOTOS) window.PR_EVENTO_FOTOS.garantir(x); S.msg = x.status === 'publicada' ? 'Atividade publicada no site.' : 'Atividade retirada do site (voltou a rascunho).'; draw(); });
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const x = lista().find(a => a.id === b.dataset.del); if (x && podeEd(x) && confirm(`Excluir a atividade "${x.titulo}"?`)) { db.set('atividades', lista().filter(a => a.id !== x.id)); S.edit = ''; S.msg = 'Atividade excluída.'; draw(); } });
     const f = $('#at-form', root); if (!f) return;
     $('#at-cancel', root).onclick = () => { S.edit = ''; S.erro = ''; draw(); };

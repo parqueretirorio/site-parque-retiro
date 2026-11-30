@@ -6,7 +6,7 @@ window.PR_EVENTO_FOTOS = (function () {
   const link = cod => location.origin + '/enviar-fotos.html?c=' + encodeURIComponent(cod);
   function garantir(a) { // silencioso: quem não tem permissão ou está sem conexão simplesmente não cria agora (o botão "Fotos do evento" cria depois)
     if (!D().ativo || !a || !a.id) return Promise.resolve(null);
-    return chama({ acao: 'ev_pasta', evId: a.id, nome: a.titulo }).then(r => r.corpo && r.corpo.ok ? r.corpo : null).catch(() => null);
+    return chama({ acao: 'ev_pasta', evId: a.id, nome: a.titulo, dt: a.dataAtiv || '', pub: a.status === 'publicada' }).then(r => r.corpo && r.corpo.ok ? r.corpo : null).catch(() => null);
   }
   function abrir(a) {
     if (!D().ativo) return alert('A ligação com o Drive ainda não está ativa.');
@@ -22,7 +22,7 @@ window.PR_EVENTO_FOTOS = (function () {
         '<p class="form-nota">As fotos enviadas ficam em “Aguardando curadoria” (Álbum › Curadoria).</p><p><button class="btn-visit" id="evf-x">Fechar</button></p>';
       c.querySelector('#evf-cp').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => { c.querySelector('#evf-cp').textContent = 'Copiado!'; }, () => c.querySelector('input').select()); };
       c.querySelector('#evf-x').onclick = () => v.remove();
-      c.querySelector('#evf-t').onclick = () => chama({ acao: 'ev_ativar', evId: a.id, nome: a.titulo, ativo: !r.ativo }).then(x => x.corpo && x.corpo.ok ? mostra(x.corpo) : (c.insertAdjacentHTML('afterbegin', '<p class="form-erro">' + esc((x.corpo || {}).erro || 'Não foi possível alterar.') + '</p>')));
+      c.querySelector('#evf-t').onclick = () => chama({ acao: 'ev_ativar', evId: a.id, nome: a.titulo, ativo: !r.ativo, dt: a.dataAtiv || '', pub: a.status === 'publicada' }).then(x => x.corpo && x.corpo.ok ? mostra(x.corpo) : (c.insertAdjacentHTML('afterbegin', '<p class="form-erro">' + esc((x.corpo || {}).erro || 'Não foi possível alterar.') + '</p>')));
     };
     garantir(a).then(r => r ? mostra(r) : (c.textContent = 'Não foi possível preparar a pasta agora (confira se você tem permissão e conexão).'));
   }

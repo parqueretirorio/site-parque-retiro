@@ -21,8 +21,9 @@ function doPost(e) {
     if (a === 'cur_fotos') return curFotos(c.onde, c.evento, c.de, c.n);
     if (a === 'cur_miniaturas') return curMiniaturas(c.ids);
     if (a === 'cur_mover') return curMover(c.ids, c.para, c.evento, c.quem);
-    if (a === 'ev_pasta') return evPasta(c.evId, c.nome, null);
-    if (a === 'ev_ativar') return evPasta(c.evId, c.nome, !!c.ativo);
+    if (a === 'ev_pasta') return evPasta(c.evId, c.nome, null, c.dt, c.pub);
+    if (a === 'ev_ativar') return evPasta(c.evId, c.nome, !!c.ativo, c.dt, c.pub);
+    if (a === 'foto_abertos') return fotoAbertos();
     if (a === 'foto_info') return fotoInfo(c.codigo);
     if (a === 'foto_enviar') return fotoEnviar(c.codigo, c.arquivo, c.autor);
     var pasta = pastaCampanha(c.projetoId, c.nome, a === 'listar' || a === 'enviar');
@@ -129,20 +130,28 @@ function curMover(ids, para, evento, quem) {
 }
 
 // ---------- Pasta por evento + envio de fotos por link (30/11/2026) ----------
-// Cada evento tem a pasta "Fotos / [nome do evento]" (restrita). A descrição da pasta guarda: pr_ev:(código do evento);pr_up:(código secreto do link);pr_on:1 (envio aberto) ou 0.
+// Cada evento tem a pasta "Fotos / [nome do evento]" (restrita). A descrição da pasta guarda: pr_ev (código do evento), pr_up (código do link de envio),
+// pr_on (1 = envio aberto), pr_dt (data do evento), pr_exp (último dia do envio = data do evento + 30 dias), pr_pub (1 = atividade publicada no site).
 function codigoNovo() { var s = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', o = '', i; for (i = 0; i < 16; i++) o += s.charAt(Math.floor(Math.random() * s.length)); return o; }
 function metaPasta(p) { var m = {}; String(p.getDescription() || '').split(';').forEach(function (x) { var k = x.indexOf(':'); if (k > 0) m[x.substring(0, k).trim()] = x.substring(k + 1).trim(); }); return m; }
-function gravaMeta(p, ev, cod, on) { p.setDescription('pr_ev:' + ev + ';pr_up:' + cod + ';pr_on:' + (on ? '1' : '0')); }
-function evPasta(evId, nome, ativar) { // cria (ou acha) a pasta do evento; ativar = true/false muda o envio; null só consulta
+function gravaMeta(p, m) { var o = []; for (var k in m) if (m[k] !== undefined && m[k] !== '') o.push(k + ':' + m[k]); p.setDescription(o.join(';')); }
+function hoje() { return Utilities.formatDate(new Date(), 'GMT-3', 'yyyy-MM-dd'); }
+function maisDias(iso, n) { var d = new Date(iso + 'T12:00:00-03:00'); d.setDate(d.getDate() + n); return Utilities.formatDate(d, 'GMT-3', 'yyyy-MM-dd'); }
+function aberta(m) { return m.pr_on === '1' && (!m.pr_exp || hoje() <= m.pr_exp); }
+function evPasta(evId, nome, ativar, dt, pub) { // cria (ou acha) a pasta do evento; ativar = true/false abre/encerra o envio; null só consulta
   var base = ladoAlbum('fotos', true), id = String(evId || '').replace(/[^A-Za-z0-9_-]/g, '').substring(0, 60), it, f, m, achada = null, porNome = null, nl = limpo(nome);
   if (!id) return erro('Evento não informado.');
   it = base.getFolders();
   while (it.hasNext()) { f = it.next(); m = metaPasta(f); if (m.pr_ev === id) { achada = f; break; } if (f.getName() === nl && !m.pr_ev && !porNome) porNome = f; }
-  if (!achada) { achada = porNome || base.createFolder(nl); gravaMeta(achada, id, codigoNovo(), true); }
-  m = metaPasta(achada);
-  if (ativar !== null && ativar !== undefined) { gravaMeta(achada, id, m.pr_up, ativar); m = metaPasta(achada); }
-  CacheService.getScriptCache().put('cod:' + m.pr_up, achada.getId(), 21600);
-  return ok({ codigo: m.pr_up, ativo: m.pr_on === '1', pasta: achada.getName() });
+  if (!achada) { achada = porNome || base.createFolder(nl); m = { pr_ev: id, pr_up: codigoNovo(), pr_on: '1', pr_exp: maisDias(hoje(), 30) }; } else m = metaPasta(achada);
+  if (!m.pr_up) m.pr_up = codigoNovo();
+  m.pr_ev = id;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(dt || '')) && m.pr_dt !== dt) { m.pr_dt = dt; m.pr_exp = maisDias(dt, 30); }
+  if (pub !== null && pub !== undefined) m.pr_pub = pub ? '1' : '0';
+  if (ativar === true) { m.pr_on = '1'; if (m.pr_exp && hoje() > m.pr_exp) m.pr_exp = maisDias(hoje(), 30); } else if (ativar === false) m.pr_on = '0';
+  gravaMeta(achada, m);
+  var cache = CacheService.getScriptCache(); cache.put('cod:' + m.pr_up, achada.getId(), 21600); cache.remove('abertos');
+  return ok({ codigo: m.pr_up, ativo: aberta(m), pasta: achada.getName(), ate: m.pr_exp || '' });
 }
 function pastaPorCodigo(cod) {
   cod = String(cod || '').replace(/[^A-Za-z0-9]/g, '');
@@ -154,13 +163,22 @@ function pastaPorCodigo(cod) {
   while (it.hasNext()) { f = it.next(); if (metaPasta(f).pr_up === cod) { cache.put('cod:' + cod, f.getId(), 21600); return f; } }
   return null;
 }
+function fotoAbertos() { // público: eventos publicados com envio aberto (para a faixa "Envie suas fotos" e o menu do site)
+  var cache = CacheService.getScriptCache(), bruto = cache.get('abertos');
+  if (bruto) { try { return ok({ eventos: JSON.parse(bruto) }); } catch (x) { /* refaz */ } }
+  var base = ladoAlbum('fotos', false), lista = [], it, f, m;
+  if (base) { it = base.getFolders(); while (it.hasNext() && lista.length < 40) { f = it.next(); m = metaPasta(f); if (m.pr_ev && m.pr_up && m.pr_pub === '1' && aberta(m)) lista.push({ evento: f.getName(), codigo: m.pr_up, ate: m.pr_exp || '' }); } }
+  lista.sort(function (a, b) { return a.ate < b.ate ? 1 : -1; });
+  try { cache.put('abertos', JSON.stringify(lista), 120); } catch (x) { /* segue sem cache */ }
+  return ok({ eventos: lista });
+}
 function fotoInfo(cod) {
   var f = pastaPorCodigo(cod); if (!f) return erro('Link inválido.');
-  return ok({ evento: f.getName(), ativo: metaPasta(f).pr_on === '1' });
+  return ok({ evento: f.getName(), ativo: aberta(metaPasta(f)) });
 }
 function fotoEnviar(cod, arq, autor) {
   var f = pastaPorCodigo(cod); if (!f) return erro('Link inválido.');
-  if (metaPasta(f).pr_on !== '1') return erro('O envio de fotos deste evento foi encerrado.');
+  if (!aberta(metaPasta(f))) return erro('O envio de fotos deste evento foi encerrado.');
   if (!arq || !IMG.test(String(arq.tipo || ''))) return erro('Formato não aceito. Envie JPG, PNG ou WebP.');
   var cache = CacheService.getScriptCache(), hora = Utilities.formatDate(new Date(), 'GMT-3', 'yyyyMMddHH'), chave = 'up:' + String(cod).substring(0, 20) + ':' + hora, n = Number(cache.get(chave) || 0);
   if (n >= 250) return erro('Muitas fotos nesta hora. Tente de novo daqui a pouco.');
