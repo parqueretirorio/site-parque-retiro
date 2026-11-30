@@ -1103,7 +1103,7 @@ const baixar = f => `<a class="btn-visit" href="${esc(f.foto)}" download="foto-p
 V.album = (me, root) => {
   const cur = tem(me, 'album');
   let sub = 'minhas', filtro = 'pendente', evF = '*', msg = '';
-  const SUB = [['minhas', 'Enviar e minhas fotos'], ['todas', 'Fotos por atividade']].concat(cur ? [['lote', 'Enviar em lote'], ['cur', 'Curadoria'], ['evs', 'Atividades']] : []);
+  const SUB = [['minhas', 'Enviar e minhas fotos'], ['todas', 'Fotos por atividade']].concat(cur ? [['lote', 'Enviar em lote'], ['cur', 'Curadoria'], ['drive', 'Fotos do Drive'], ['evs', 'Atividades']] : []);
   if (hashParam('t') === 'album' && SUB.some(x => x[0] === hashParam('s'))) sub = hashParam('s');
   const todas = () => db.get('album', []).filter(fotoOk);
   const evFiltro = () => `<div class="form-row"><label for="a-ev">Atividade</label><select id="a-ev"><option value="*">Todas as atividades</option>${eventos().map(e => `<option value="${e.id}"${evF === e.id ? ' selected' : ''}>${esc(e.nome)}</option>`).join('')}<option value=""${evF === '' ? ' selected' : ''}>Sem evento</option></select></div>`;
@@ -1305,7 +1305,8 @@ V.album = (me, root) => {
   const draw = () => {
     root.innerHTML = `<div class="tabs sub" role="tablist">${SUB.map(t => `<button class="tab-btn${t[0] === sub ? ' active' : ''}" data-s="${t[0]}">${t[1]}</button>`).join('')}</div><div id="sub"></div>`;
     root.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub = b.dataset.s; msg = ''; draw(); });
-    ({ minhas, todas: porEvento, lote, cur: curadoria, evs })[sub]($('#sub', root));
+    const drive = el => { if (!window.PR_ALBUM_CURADORIA) { el.innerHTML = '<p class="vazio">Não foi possível carregar a curadoria do Drive (arquivo album-curadoria.js).</p>'; return; } window.PR_ALBUM_CURADORIA.abrir(el, { esc }); };
+    ({ minhas, todas: porEvento, lote, cur: curadoria, drive, evs })[sub]($('#sub', root));
   };
   draw();
 };

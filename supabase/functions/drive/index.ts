@@ -27,8 +27,8 @@ function cors(req: Request): Record<string, string> {
 const resp = (req: Request, status: number, corpo: unknown) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } });
 
-// Quem está chamando: Administrador ou Responsável pela Comunicação (aprovado).
-async function quemPode(req: Request): Promise<string | null> {
+// Quem está chamando: Administrador ou pessoa com uma das funções informadas (aprovada).
+async function quemPode(req: Request, funcoes: string[] = ['comunicacao']): Promise<string | null> {
   const url = Deno.env.get('SUPABASE_URL') || '';
   const apikey = req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '';
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -41,7 +41,7 @@ async function quemPode(req: Request): Promise<string | null> {
   if (!p.ok) return null;
   const [perfil] = await p.json();
   if (!perfil || perfil.status !== 'aprovado') return null;
-  if (perfil.nivel === 'administrador' || (perfil.funcoes || []).includes('comunicacao')) return String(user.email || '');
+  if (perfil.nivel === 'administrador' || (perfil.funcoes || []).some((f: string) => funcoes.includes(f))) return String(user.email || '');
   return null;
 }
 
@@ -71,6 +71,15 @@ Deno.serve(async (req: Request) => {
       if (r.status !== 200) return resp(req, r.status, r.corpo);
       cacheAlbum = { ate: Date.now() + 60000, dados: r.corpo.fotos || [] };
       return resp(req, 200, { ok: true, fotos: cacheAlbum.dados });
+    }
+    if (acao.startsWith('cur_')) { // curadoria das fotos (Álbum): Administrador, Responsável pelo Álbum ou pela Comunicação
+      const quem = await quemPode(req, ['album', 'comunicacao']);
+      if (!quem) return resp(req, 403, { erro: 'Sem permissão. Entre com a conta de Administrador ou Responsável pelo Álbum.' });
+      if (!['cur_eventos', 'cur_fotos', 'cur_miniaturas', 'cur_mover'].includes(acao)) return resp(req, 400, { erro: 'Ação desconhecida.' });
+      const ids = Array.isArray(c.ids) ? c.ids.map((x: unknown) => String(x).replace(/[^A-Za-z0-9_-]/g, '')).filter(Boolean) : [];
+      const r = await apps({ acao, onde: c.onde === 'publicadas' ? 'publicadas' : 'fotos', evento: String(c.evento || '').slice(0, 100), de: c.de, n: c.n, ids, para: c.para === 'publicadas' ? 'publicadas' : 'fotos', quem });
+      if (acao === 'cur_mover') cacheAlbum = { ate: 0, dados: [] }; // a página Fotos passa a mostrar a mudança já na próxima visita
+      return resp(req, r.status, r.corpo);
     }
     const email = await quemPode(req);
     if (!email) return resp(req, 403, { erro: 'Sem permissão. Entre com a conta de Administrador ou Responsável pela Comunicação.' });

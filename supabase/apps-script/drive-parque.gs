@@ -17,6 +17,10 @@ function doPost(e) {
     var a = c.acao;
     if (a === 'status') return ok({ campanhas: !!prop('CAMPANHAS_ID'), album: !!prop('ALBUM_ID') });
     if (a === 'album') return album();
+    if (a === 'cur_eventos') return curEventos(c.onde);
+    if (a === 'cur_fotos') return curFotos(c.onde, c.evento, c.de, c.n);
+    if (a === 'cur_miniaturas') return curMiniaturas(c.ids);
+    if (a === 'cur_mover') return curMover(c.ids, c.para, c.evento, c.quem);
     var pasta = pastaCampanha(c.projetoId, c.nome, a === 'listar' || a === 'enviar');
     if (!pasta) return erro('Pasta da campanha não encontrada.');
     if (a === 'listar') {
@@ -57,4 +61,65 @@ function album() {
   function ler(p, ev) { var fs = p.getFiles(), f; while (fs.hasNext() && fotos.length < 1500) { f = fs.next(); if (ok1.test(f.getMimeType())) fotos.push({ id: f.getId(), nome: f.getName(), evento: ev, em: f.getLastUpdated() }); } }
   ler(pub, ''); var ss = pub.getFolders(), s, n = 0; while (ss.hasNext() && n++ < 40) { s = ss.next(); ler(s, s.getName()); }
   return ok({ fotos: fotos });
+}
+
+// ---------- Curadoria de fotos (30/11/2026): fotos NÃO publicadas ficam em "Fotos" (restrita); publicar = mover para "Publicadas" ----------
+var IMG = /^image\/(jpeg|png|webp|gif)$/;
+function subpasta(raiz, nome, criar) { var it = raiz.getFoldersByName(nome); if (it.hasNext()) return it.next(); return criar ? raiz.createFolder(nome) : null; }
+function ladoAlbum(onde, criar) { return subpasta(DriveApp.getFolderById(prop('ALBUM_ID')), onde === 'publicadas' ? 'Publicadas' : 'Fotos', criar); }
+function dentroDe(arq, base) { // a foto está direto na pasta-base ou numa subpasta dela
+  var ps = arq.getParents(), p, q;
+  while (ps.hasNext()) { p = ps.next(); if (p.getId() === base.getId()) return true; q = p.getParents(); while (q.hasNext()) if (q.next().getId() === base.getId()) return true; }
+  return false;
+}
+function chaveCur(onde, ev) { return 'cur:' + onde + ':' + String(ev || '').substring(0, 60); }
+function curEventos(onde) {
+  var base = ladoAlbum(onde, false); if (!base) return ok({ eventos: [] });
+  var ev = [], ss = base.getFolders(), n = 0, temSolta = false, fs = base.getFiles(), f;
+  while (fs.hasNext() && !temSolta) { f = fs.next(); if (IMG.test(f.getMimeType())) temSolta = true; }
+  if (temSolta) ev.push({ nome: '' });
+  while (ss.hasNext() && n++ < 60) ev.push({ nome: ss.next().getName() });
+  ev.sort(function (x, y) { return x.nome < y.nome ? -1 : 1; });
+  return ok({ eventos: ev });
+}
+function curFotos(onde, evento, de, n) {
+  var base = ladoAlbum(onde, false); if (!base) return ok({ fotos: [], total: 0 });
+  var cache = CacheService.getScriptCache(), k = chaveCur(onde, evento), lista = null, bruto = cache.get(k);
+  if (bruto) { try { lista = JSON.parse(bruto); } catch (x) { lista = null; } }
+  if (!lista) {
+    var pasta = evento ? subpasta(base, String(evento), false) : base; lista = [];
+    if (pasta) { var fs = pasta.getFiles(), f; while (fs.hasNext() && lista.length < 2000) { f = fs.next(); if (IMG.test(f.getMimeType())) lista.push([f.getId(), f.getName()]); } }
+    lista.sort(function (x, y) { return x[1] < y[1] ? -1 : 1; });
+    try { cache.put(k, JSON.stringify(lista), 120); } catch (x) { /* lista grande demais para o cache: segue sem */ }
+  }
+  de = Math.max(0, Number(de) || 0); n = Math.min(60, Math.max(1, Number(n) || 24));
+  return ok({ total: lista.length, fotos: lista.slice(de, de + n).map(function (t) { return { id: t[0], nome: t[1] }; }) });
+}
+function curMiniaturas(ids) {
+  var f = ladoAlbum('fotos', false), p = ladoAlbum('publicadas', false), out = [], i, arq, t;
+  ids = (ids || []).slice(0, 10);
+  for (i = 0; i < ids.length; i++) {
+    try {
+      arq = DriveApp.getFileById(String(ids[i]));
+      if (!((f && dentroDe(arq, f)) || (p && dentroDe(arq, p)))) continue;
+      t = arq.getThumbnail(); if (t) out.push({ id: String(ids[i]), tipo: t.getContentType(), base64: Utilities.base64Encode(t.getBytes()) });
+    } catch (x) { /* foto sem miniatura: a tela mostra um ícone */ }
+  }
+  return ok({ miniaturas: out });
+}
+function curMover(ids, para, evento, quem) {
+  var origem = ladoAlbum(para === 'publicadas' ? 'fotos' : 'publicadas', false), alvoBase = ladoAlbum(para === 'publicadas' ? 'publicadas' : 'fotos', true);
+  if (!origem) return erro('Pasta de origem não encontrada.');
+  ids = (ids || []).slice(0, 30); evento = String(evento || '').substring(0, 100);
+  var dest = evento ? subpasta(alvoBase, evento, true) : alvoBase, movidas = 0, falhas = 0, i, arq;
+  for (i = 0; i < ids.length; i++) {
+    try {
+      arq = DriveApp.getFileById(String(ids[i]));
+      if (!dentroDe(arq, origem) || !IMG.test(arq.getMimeType())) { falhas++; continue; }
+      arq.setDescription((para === 'publicadas' ? 'publicada por ' : 'devolvida à curadoria por ') + String(quem || '?').substring(0, 80) + ' em ' + new Date().toISOString().substring(0, 10));
+      arq.moveTo(dest); movidas++;
+    } catch (x) { falhas++; }
+  }
+  var cache = CacheService.getScriptCache(); cache.removeAll([chaveCur('fotos', evento), chaveCur('publicadas', evento)]);
+  return ok({ movidas: movidas, falhas: falhas });
 }
