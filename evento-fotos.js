@@ -3,7 +3,7 @@ window.PR_EVENTO_FOTOS = (function () {
   const D = () => (window.PR_CONFIG_DADOS || {}).drive || {};
   const chama = corpo => window.PR_SUPABASE ? window.PR_SUPABASE.funcao('drive', corpo) : Promise.resolve({ status: 0, corpo: { erro: 'Sem conexão com o servidor.' } });
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const link = cod => location.origin + '/enviar-fotos.html?c=' + encodeURIComponent(cod);
+  const link = cod => location.origin + '/fotos.html?c=' + encodeURIComponent(cod);
   function garantir(a) { // silencioso: quem não tem permissão ou está sem conexão simplesmente não cria agora (o botão "Fotos do evento" cria depois)
     if (!D().ativo || !a || !a.id) return Promise.resolve(null);
     return chama({ acao: 'ev_pasta', evId: a.id, nome: a.titulo, dt: a.dataAtiv || '', pub: a.status === 'publicada' }).then(r => r.corpo && r.corpo.ok ? r.corpo : null).catch(() => null);

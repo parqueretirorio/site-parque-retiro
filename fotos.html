@@ -111,6 +111,20 @@
         <p class="lead-text">Momentos vividos no Parque Retiro, enviados pelas pessoas que estiveram presentes e frequentam o Parque e selecionados pela curadoria do Álbum.</p>
         <p><a href="#enviar" class="btn-visit"><i class="fas fa-camera"></i> Enviar minhas fotos</a></p>
         <div id="envie-fotos" hidden></div>
+        <section id="envio-fotos" hidden style="margin:1rem 0;padding:1rem;border:2px solid #c9a227;border-radius:8px">
+            <h2 id="ef-titulo">Enviar fotos do evento</h2>
+            <p id="ef-estado" role="status">Verificando o link...</p>
+            <form id="ef-form" hidden>
+                <div class="form-row"><label for="ef-nome">Seu nome</label><input id="ef-nome" maxlength="40" autocomplete="name" placeholder="Quem tirou as fotos"></div>
+                <div class="form-row"><label for="ef-arq">Escolha as fotos (JPG, PNG ou WebP)</label><input id="ef-arq" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+                <div class="form-row"><label><input type="checkbox" id="ef-ok"> Declaro que as fotos são minhas e autorizo o Parque a usá-las em seu site e comunicações, depois de avaliadas pela curadoria.</label></div>
+                <p class="form-erro" id="ef-erro" role="alert" hidden></p>
+                <progress id="ef-prog" value="0" max="1" hidden style="width:100%"></progress>
+                <p id="ef-msg" role="status"></p>
+                <button class="btn-visit btn-large" id="ef-btn"><i class="fas fa-upload"></i> Enviar fotos</button>
+                <p class="form-nota">As fotos não vão direto para o site: passam antes pela curadoria da equipe.</p>
+            </form>
+        </section>
         <div id="album-drive"></div>
         <div id="galeria"></div>
 
@@ -129,7 +143,6 @@
         </form>
     </section>
 </div>
-
 
 <footer>
     <div class="social-links">
@@ -157,6 +170,7 @@
 <script src="ajuda.js"></script>
 <script src="visitas.js" defer></script>
 <script src="album-drive.js" defer></script>
+<script src="enviar-fotos.js" defer></script>
 <script src="privacidade.js" defer></script>
 </body>
 </html>

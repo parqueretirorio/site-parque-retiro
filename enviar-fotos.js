@@ -1,17 +1,26 @@
-// Página pública de envio de fotos de um evento (link secreto ?c=CÓDIGO). As fotos vão para a pasta do evento no Drive e aguardam a curadoria.
+// Envio de fotos de um evento, dentro da página Fotos (abre pelo nome do evento ou pelo link ?c=CÓDIGO). As fotos vão para a pasta do evento no Drive e aguardam a curadoria.
 (function () {
   const C = window.PR_CONFIG_DADOS || {}, S = C.supabase || {}, $ = id => document.getElementById(id);
-  const cod = (new URLSearchParams(location.search).get('c') || '').replace(/[^A-Za-z0-9]/g, '');
+  let cod = '';
   const chama = corpo => fetch(S.url + '/functions/v1/drive', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: S.chavePublica, Authorization: 'Bearer ' + S.chavePublica }, body: JSON.stringify(corpo) })
     .then(r => r.json().catch(() => ({})).then(j => ({ status: r.status, corpo: j })));
+  if (!$('ef-form')) return;
   const estado = t => { $('ef-estado').textContent = t; };
-  if (!S.url || !cod) return estado('Link inválido. Peça um novo link a quem organiza o evento.');
-  chama({ acao: 'foto_info', codigo: cod }).then(r => {
-    if (!r.corpo.ok) return estado(r.corpo.erro || 'Link inválido.');
-    $('ef-titulo').textContent = 'Fotos: ' + r.corpo.evento;
-    if (!r.corpo.ativo) return estado('O envio de fotos deste evento foi encerrado. Obrigado!');
-    estado('Envie aqui as fotos que você tirou. Elas serão avaliadas pela equipe antes de aparecerem no site.'); $('ef-form').hidden = false;
-  }).catch(() => estado('Não foi possível verificar o link agora. Tente de novo.'));
+  const painel = $('envio-fotos');
+  function abrir(codigo) { // abre o painel de envio, dentro da página Fotos, para o evento do código
+    cod = String(codigo || '').replace(/[^A-Za-z0-9]/g, '');
+    if (painel) { painel.hidden = false; painel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    $('ef-form').hidden = true; $('ef-titulo').textContent = 'Enviar fotos do evento'; estado('Verificando o link...');
+    if (!S.url || !cod) return estado('Link inválido. Peça um novo link a quem organiza o evento.');
+    chama({ acao: 'foto_info', codigo: cod }).then(r => {
+      if (!r.corpo.ok) return estado(r.corpo.erro || 'Link inválido.');
+      $('ef-titulo').textContent = 'Enviar fotos: ' + r.corpo.evento;
+      if (!r.corpo.ativo) return estado('O envio de fotos deste evento foi encerrado. Obrigado!');
+      estado('Envie aqui as fotos que você tirou. Elas serão avaliadas pela equipe antes de aparecerem no site.'); $('ef-form').hidden = false;
+    }).catch(() => estado('Não foi possível verificar o link agora. Tente de novo.'));
+  }
+  window.PR_ENVIAR_FOTOS = { abrir };
+  const doLink = new URLSearchParams(location.search).get('c'); if (doLink) abrir(doLink);
   const base64 = blob => new Promise((ok, no) => { const l = new FileReader(); l.onload = () => ok(String(l.result).split(',')[1]); l.onerror = () => no(new Error('leitura')); l.readAsDataURL(blob); });
   const decodifica = f => (window.createImageBitmap ? createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => null) : Promise.resolve(null)).then(bm => bm ? { img: bm, w: bm.width, h: bm.height } : new Promise((ok, no) => {
     const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok({ img: im, w: im.width, h: im.height }); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error('decodificar')); }; im.src = u; }));
