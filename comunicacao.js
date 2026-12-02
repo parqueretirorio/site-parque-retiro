@@ -661,9 +661,24 @@ window.PR_COMUNICACAO = { STATUS, abrir(me, root, H) {
 
   /* ---------- Estrutura da aba ---------- */
   const SUBS_COLAB = [['colab', 'Minhas publicações'], ['brief', 'Briefing para o Claude']], SUBS_EXTRA = [['equipe', 'Equipe e convidados'], ['arq', 'Arquivos'], ['drive', 'Arquivos do Drive'], ['ind', 'Indicadores'], ['conect', 'Conectores']];
-  const subsAtuais = () => !gestor ? SUBS_COLAB : (CB ? SUBS.concat(SUBS_EXTRA) : SUBS);
+  const SO_ADMIN = ['tipos', 'equipe', 'conect']; // etapa Ajustes: só administração (decisão de 30/11 e 02/12/2026)
+  const subsAtuais = () => !gestor ? SUBS_COLAB : (CB ? SUBS.concat(SUBS_EXTRA) : SUBS).concat([['acomp', 'Painel de acompanhamento']]).filter(t => me.nivel === 'administrador' || !SO_ADMIN.includes(t[0]));
+  // Etapas (Fase 1, 01/12/2026): as abas existentes continuam todas disponíveis, agora agrupadas por etapa do trabalho.
+  const ETAPAS = [['planejar', 'Planejar', 'fa-compass', ['cal', 'gerar', 'proj', 'fixas', 'brief']], ['criar', 'Criar', 'fa-pen-fancy', ['pub', 'site', 'arq', 'drive']], ['divulgar', 'Divulgação', 'fa-bullhorn', ['redes', 'emkt']], ['acompanhar', 'Publicar e acompanhar', 'fa-chart-line', ['acomp', 'ind']], ['ajustes', 'Ajustes', 'fa-sliders-h', ['tipos', 'equipe', 'conect']]];
+  R.acomp = el => {
+    const l = posts(), hj = hoje(), n = f => l.filter(f).length;
+    const k = [['Publicações planejadas', n(p => p.status !== 'Publicada'), '#2a7ab5'], ['Atrasadas ou para hoje', devidas(), '#a31d21'], ['Aguardando aprovação', n(p => p.status === 'Aguardando aprovação'), '#6a3d9a'], ['Agendadas', n(p => p.status === 'Agendada'), '#827717'], ['Publicadas', n(p => p.status === 'Publicada'), '#00838f']];
+    el.innerHTML = `<h3><i class="fas fa-chart-line"></i> Painel de acompanhamento</h3><p>Visão rápida do que está planejado e publicado. Os detalhes estão em <em>Criar › Publicações</em>; cliques e visitas, em Indicadores e no Painel de visitantes.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin:12px 0">${k.map(x => `<div style="flex:1 1 150px;border:1px solid #d5dde0;border-top:4px solid ${x[2]};border-radius:8px;padding:10px 12px;background:#fff"><div style="font-size:1.8rem;font-weight:700;color:${x[2]}">${x[1]}</div><div>${esc(x[0])}</div></div>`).join('')}</div>
+    <p><button type="button" class="btn-visit" data-ir="pub"><i class="fas fa-list"></i> Abrir Publicações</button></p>`;
+    el.querySelector('[data-ir]').onclick = () => { sub = 'pub'; draw(); window.scrollTo(0, 0); };
+  };
   const draw = () => {
-    root.innerHTML = `<div class="tabs sub no-print" role="tablist">${subsAtuais().map(t => `<button class="tab-btn${t[0] === sub ? ' active' : ''}" data-s="${t[0]}">${esc(t[1])}${t[0] === 'pub' && devidas() ? ` <span class="badge-status" style="background:#a31d21;color:#fff" title="Publicações atrasadas ou para hoje">${devidas()}</span>` : ''}</button>`).join('')}</div><div id="com-sub"></div>`;
+    const dis = subsAtuais(), nome = id => (dis.find(t => t[0] === id) || [])[1];
+    const btn = id => `<button class="tab-btn${id === sub ? ' active' : ''}" data-s="${id}">${esc(nome(id))}${id === 'pub' && devidas() ? ` <span class="badge-status" style="background:#a31d21;color:#fff" title="Publicações atrasadas ou para hoje">${devidas()}</span>` : ''}</button>`;
+    const usados = new Set();
+    const grupos = !gestor ? `<div class="tabs sub no-print" role="tablist">${dis.map(t => btn(t[0])).join('')}</div>` : ETAPAS.map(e => { const ids = e[3].filter(id => nome(id)); ids.forEach(id => usados.add(id)); return ids.length ? `<div class="etapa-com no-print" role="group" aria-label="${esc(e[1])}" style="margin:0 0 6px"><div style="font-weight:700;margin:6px 0 2px"><i class="fas ${e[2]}" aria-hidden="true"></i> ${esc(e[1])}</div><div class="tabs sub" role="tablist">${ids.map(btn).join('')}</div></div>` : ''; }).join('') + (dis.some(t => !usados.has(t[0])) ? `<div class="tabs sub no-print" role="tablist">${dis.filter(t => !usados.has(t[0])).map(t => btn(t[0])).join('')}</div>` : '');
+    root.innerHTML = `${grupos}<div id="com-sub"></div>`;
     root.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub = b.dataset.s; form = null; acao = null; msg = ''; draw(); });
     R[sub]($('#com-sub', root));
     if (COL && det && sub !== 'colab') COL.detalhes($('#com-sub', root));
