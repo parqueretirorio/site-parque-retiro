@@ -169,8 +169,9 @@ function biblioteca() {
   const livros = db.get('livros', []), emp = db.get('emprest', []).filter(e => !e.devolvido);
   const meus = emp.filter(e => norm(e.nome) === norm(me.nome) || (e.email && norm(e.email) === norm(me.email)));
   const livro = id => livros.find(l => l.id === id) || { titulo: 'Livro' };
-  const livres = l => Math.max(1, +l.exemplares || 1) - emp.filter(e => e.livro === l.id).length;
-  const cart = l => `<article class="livro"><h3>${esc(l.titulo)}</h3><p>${esc(l.autor || '')}</p><p>${livres(l) > 0 ? `<span class="tag tag-ok">${t('disponivel')}</span>` : `<span class="tag tag-ocupado">${t('emprestado')}</span>`}${l.local ? ' · ' + esc(l.local) : ''}</p></article>`;
+  const nex = l => (l.exemplares === 0 || l.exemplares === '0') ? 0 : Math.max(1, Math.floor(+l.exemplares) || 1);
+  const livres = l => nex(l) - emp.filter(e => e.livro === l.id).length;
+  const cart = l => `<article class="livro"><h3>${esc(l.titulo)}</h3><p>${esc(l.autor || '')}${l.idioma ? ' · ' + esc(l.idioma) : ''}</p><p>${nex(l) === 0 ? `<span class="tag tag-ocupado">${t('aConferir')}</span>` : livres(l) > 0 ? `<span class="tag tag-ok">${t('disponivel')}</span>` : `<span class="tag tag-ocupado">${t('emprestado')}</span>`}${l.local ? ' · ' + esc(l.local) : ''}</p></article>`;
   tela.innerHTML = topo(t('biblioteca'), true) + aviso() + `<main>
     <h2>${t('comigo')}</h2>
     ${meus.length ? meus.map(e => `<article class="livro"><h3>${esc(livro(e.livro).titulo)}</h3><p>${e.prevista ? t('devolver') + ' <b>' + esc(fmtDia(e.prevista)) + '</b>' : t('semData')}</p></article>`).join('') : `<p class="vazio">${t('nenhumComigo')}</p>`}
@@ -180,7 +181,7 @@ function biblioteca() {
     ${abas().some(t => t[0] === 'acervo') ? `<a class="bt bt-claro" href="${ferramenta('acervo')}"><i class="fas fa-book" aria-hidden="true"></i> ${t('bibCompleta')}</a>` : ''}
   </main>`;
   const mostra = () => {
-    const q = norm($('#bb').value), l = livros.filter(x => !q || norm(x.titulo + ' ' + (x.autor || '')).includes(q)).slice(0, 40);
+    const q = norm($('#bb').value), l = livros.filter(x => !q || norm(x.titulo + ' ' + (x.autor || '') + ' ' + (x.idioma || '')).includes(q)).slice(0, 40);
     $('#res').innerHTML = l.length ? l.map(cart).join('') + (livros.length > 40 && !q ? `<p class="nota">${t('digiteOutros')}</p>` : '') : `<p class="vazio">${t('nenhumAchado')}</p>`;
   };
   $('#bb').oninput = mostra; mostra();

@@ -158,9 +158,9 @@ R.registrar({
   id: 'biblioteca', nome: 'Biblioteca / Acervo', icone: 'fa-book', acesso: (me, H) => H.NIV[me.nivel] >= 3, // editor (responsável pelo acervo) e administrador
   relatorios: [
     { id: 'acervo', nome: 'Acervo', periodo: { k: 'cadastro', rot: 'Data de cadastro' },
-      colunas: [{ k: 'titulo', rot: 'Título' }, { k: 'autor', rot: 'Autor' }, { k: 'local', rot: 'Localização' }, { k: 'exemplares', rot: 'Exemplares', tipo: 'num', soma: true }, { k: 'emprestados', rot: 'Emprestados', tipo: 'num', soma: true }, { k: 'disponiveis', rot: 'Disponíveis', tipo: 'num', soma: true }, { k: 'situacao', rot: 'Situação' }, { k: 'cadastro', rot: 'Cadastro', tipo: 'data' }, { k: 'por', rot: 'Cadastrado por' }],
-      filtros: ['autor', 'local', 'situacao', 'por'],
-      linhas: H => H.livros().map(l => { const e = H.ativos(l.id).length; return { titulo: l.titulo, autor: l.autor, local: l.local || '', exemplares: H.exm(l), emprestados: e, disponiveis: H.exm(l) - e, situacao: H.exm(l) - e > 0 ? 'Disponível' : 'Todos emprestados', cadastro: l.data || '', por: l.por || '' }; }) },
+      colunas: [{ k: 'titulo', rot: 'Título' }, { k: 'autor', rot: 'Autor' }, { k: 'idioma', rot: 'Idioma' }, { k: 'local', rot: 'Localização' }, { k: 'exemplares', rot: 'Exemplares', tipo: 'num', soma: true }, { k: 'emprestados', rot: 'Emprestados', tipo: 'num', soma: true }, { k: 'disponiveis', rot: 'Disponíveis', tipo: 'num', soma: true }, { k: 'situacao', rot: 'Situação' }, { k: 'cadastro', rot: 'Cadastro', tipo: 'data' }, { k: 'por', rot: 'Cadastrado por' }],
+      filtros: ['autor', 'idioma', 'local', 'situacao', 'por'],
+      linhas: H => H.livros().map(l => { const e = H.ativos(l.id).length; return { titulo: l.titulo, autor: l.autor, idioma: l.idioma || '', local: l.local || '', exemplares: H.exm(l), emprestados: e, disponiveis: H.exm(l) - e, situacao: H.exm(l) === 0 ? 'A conferir' : H.exm(l) - e > 0 ? 'Disponível' : 'Todos emprestados', cadastro: l.data || '', por: l.por || '' }; }) },
     { id: 'emp', nome: 'Empréstimos de livros', periodo: { k: 'saida', rot: 'Data da retirada' },
       colunas: [{ k: 'titulo', rot: 'Livro' }, { k: 'autor', rot: 'Autor' }, { k: 'local', rot: 'Localização' }, { k: 'nome', rot: 'Retirado por' }, { k: 'saida', rot: 'Retirada', tipo: 'data' }, { k: 'prevista', rot: 'Prevista', tipo: 'data' }, { k: 'devolvido', rot: 'Devolvido em', tipo: 'data' }, { k: 'situacao', rot: 'Situação' }],
       filtros: ['situacao', 'autor', 'local', 'nome'],

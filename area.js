@@ -61,7 +61,9 @@ function livros() {
   return db.get('livros', SEED);
 }
 const emprest = () => db.get('emprest', []);
-const exm = l => Math.max(1, +l.exemplares || 1);
+// Exemplares: 0 = "a conferir" (livro listado, ainda sem contagem física). Campo vazio/ausente continua valendo 1, como antes.
+const exm = l => { const n = Math.floor(Number(l.exemplares)); return l.exemplares === 0 || l.exemplares === '0' ? 0 : (n >= 1 ? n : 1); };
+const IDIOMAS = ['Português', 'Espanhol', 'Inglês', 'Italiano', 'Vários'];
 const ativos = id => emprest().filter(e => e.livro === id && !e.devolvido);
 const livre = l => exm(l) - ativos(l.id).length;
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -73,12 +75,13 @@ function bookCard(l, o) {
   const link = l.arquivo && safeUrl(l.arquivo) ? `<a class="btn-visit" href="${esc(l.arquivo)}" target="_blank" rel="noopener">Acessar leitura</a>` : '';
   const loc = `<span class="badge-disponivel"><i class="fas fa-map-marker-alt"></i> ${esc(l.local || 'Localização a definir')}</span>`;
   const n = livre(l);
-  const disp = o.live ? (n > 0 ? `<span class="badge-disponivel">Disponível (${n} de ${exm(l)})</span>` : '<span class="badge-emprestado">Emprestado</span>') : '';
-  return `<div class="book-card">${capaHtml(l)}<div class="book-info"><div class="book-title">${esc(l.titulo)}</div><div class="book-author">${esc(l.autor)}</div><div class="book-desc">${esc(l.descricao)}</div><div class="badges">${loc}${disp}</div>${link}${o.extra || ''}</div></div>`;
+  const disp = o.live ? (exm(l) === 0 ? '<span class="badge-emprestado">Exemplares a conferir</span>' : n > 0 ? `<span class="badge-disponivel">Disponível (${n} de ${exm(l)})</span>` : '<span class="badge-emprestado">Emprestado</span>') : '';
+  const idi = l.idioma ? `<span class="badge-disponivel"><i class="fas fa-language"></i> ${esc(l.idioma)}</span>` : '';
+  return `<div class="book-card">${capaHtml(l)}<div class="book-info"><div class="book-title">${esc(l.titulo)}</div><div class="book-author">${esc(l.autor)}</div><div class="book-desc">${esc(l.descricao)}</div><div class="badges">${loc}${idi}${disp}</div>${link}${o.extra || ''}</div></div>`;
 }
 function bookMini(l) {
   const img = l.capa && /^data:image\//.test(l.capa) ? `<img class="book-cover-small" src="${esc(l.capa)}" alt="Capa de ${esc(l.titulo)}">` : `<div class="book-cover-small cover-ph-mini" role="img" aria-label="Livro sem capa cadastrada"><i class="fas fa-book"></i></div>`;
-  return `<div class="book-item-mini">${img}<div class="book-details-mini"><h3 class="book-title-mini">${esc(l.titulo)}</h3></div></div>`;
+  return `<div class="book-item-mini">${img}<div class="book-details-mini"><h3 class="book-title-mini">${esc(l.titulo)}</h3>${l.idioma ? `<p class="book-author-mini">${esc(l.idioma)}</p>` : ''}</div></div>`;
 }
 const reduz = (file, max = 360, q = 0.8) => new Promise((ok, no) => {
   const u = URL.createObjectURL(file), im = new Image();
@@ -92,11 +95,11 @@ const csv = rows => rows.map(r => r.map(c => { c = String(c == null ? '' : c); i
 const V = {};
 const consultaAcervo = (me, root) => {
   root.innerHTML = `<h3><i class="fas fa-book-reader"></i> Biblioteca do Parque</h3><p>Busque livros do acervo do Parque.</p>
-  <div class="form-row"><label for="q">Buscar por título, autor ou localização</label><input id="q" type="search" placeholder="Ex.: Silo, Prateleira A1"></div>
+  <div class="form-row"><label for="q">Buscar por título, autor, idioma ou localização</label><input id="q" type="search" placeholder="Ex.: Silo, Espanhol, Prateleira A1"></div>
   <p id="qn" class="vazio" aria-live="polite"></p><div class="book-list-compact" id="grid"></div>`;
   const draw = () => {
     const q = norm($('#q', root).value.trim());
-    const ls = livros().filter(l => !q || norm([l.titulo, l.autor, l.local, l.descricao].join(' ')).includes(q));
+    const ls = livros().filter(l => !q || norm([l.titulo, l.autor, l.idioma, l.local, l.descricao].join(' ')).includes(q));
     $('#qn', root).textContent = ls.length ? ls.length + ' livro(s) encontrado(s).' : 'Nenhum livro encontrado.';
     $('#grid', root).innerHTML = ls.map(bookMini).join('');
   };
@@ -105,20 +108,21 @@ const consultaAcervo = (me, root) => {
 };
 
 V.gestao = (me, root) => {
-  let sub = 'cad', editId = null;
+  let sub = 'cad', editId = null, impMsg = '';
   const SUB = [['cad', 'Cadastro e edição'], ['emp', 'Empréstimos e devoluções'], ['rel', 'Relatórios']];
   const nomeLivro = id => (livros().find(l => l.id === id) || { titulo: '(livro removido)' }).titulo;
 
   const cad = el => {
     const ed = editId ? livros().find(l => l.id === editId) : null;
-    const v = ed || { titulo: '', autor: '', local: '', exemplares: 1, descricao: '', arquivo: '' };
+    const v = ed || { titulo: '', autor: '', idioma: '', local: '', exemplares: 1, descricao: '', arquivo: '' };
     el.innerHTML = `<h3><i class="fas fa-book"></i> ${ed ? 'Editar livro do acervo' : 'Cadastrar livro do acervo físico'}</h3>
     <form id="fl" class="form-reserva" novalidate>
       <div class="form-row"><label for="g-t">Título do livro *</label><input id="g-t" required value="${esc(v.titulo)}" placeholder="Digite o título da obra"></div>
       <div class="form-row"><label for="g-a">Autor *</label><input id="g-a" required value="${esc(v.autor)}" placeholder="Nome do autor"></div>
       ${ed ? '' : '<div class="form-row"><label for="g-s">Status inicial *</label><select id="g-s"><option value="Disponível">Disponível</option><option value="Empréstimo">Empréstimo</option></select></div><div class="form-row" id="g-qw" hidden><label for="g-q">Em poder de *</label><input id="g-q" maxlength="80"></div>'}
+      <div class="form-row"><label for="g-i">Idioma</label><input id="g-i" list="g-il" value="${esc(v.idioma || '')}" placeholder="Ex.: Português, Espanhol" maxlength="40"><datalist id="g-il">${IDIOMAS.map(i => `<option value="${i}">`).join('')}</datalist></div>
       <div class="form-row"><label for="g-l">Localização física no Parque *</label><input id="g-l" required value="${esc(v.local)}" placeholder="Ex.: Estante B - Prateleira 2"></div>
-      <div class="form-row"><label for="g-n">Número de exemplares *</label><input id="g-n" type="number" min="1" max="99" value="${exm(v)}" required></div>
+      <div class="form-row"><label for="g-n">Número de exemplares *</label><input id="g-n" type="number" min="0" max="999" value="${exm(v)}" required><small>Use 0 quando o livro está na lista, mas ainda falta conferir fisicamente.</small></div>
       <div class="form-row"><label for="g-d">Resumo / sinopse</label><textarea id="g-d" rows="3" placeholder="Breve descrição da obra para a área pública...">${esc(v.descricao)}</textarea></div>
       <div class="form-row"><label for="g-c">Foto da capa${ed && v.capa ? ' (deixe vazio para manter a atual)' : ''}</label><input id="g-c" type="file" accept="image/png,image/jpeg,image/webp"></div>
       <div class="form-row"><label for="g-u">Link para leitura (opcional)</label><input id="g-u" type="url" value="${esc(v.arquivo)}" placeholder="https://"></div>
@@ -126,14 +130,61 @@ V.gestao = (me, root) => {
       <button class="btn-visit btn-large"><i class="fas ${ed ? 'fa-save' : 'fa-plus-circle'}"></i> ${ed ? 'Salvar alterações' : 'Cadastrar livro'}</button>
       ${ed ? '<button type="button" class="btn-visit btn-large" id="g-x" style="background:#6c7a7b;margin-left:8px">Cancelar edição</button>' : ''}
     </form>
+    ${impMsg ? `<p class="tip-box" role="status">${esc(impMsg)}</p>` : ''}
+    ${editId ? '' : `<details id="imp-det" class="tip-box" style="margin:16px 0"><summary><strong><i class="fas fa-file-import"></i> Importar lista de livros</strong> (arquivo .json preparado)</summary>
+      <p>Adiciona ao acervo os livros de uma lista preparada. <strong>Só entram livros novos</strong>: o que já está cadastrado (mesmo título) é ignorado e nada é alterado ou apagado. Você vê uma prévia e confirma antes de gravar.</p>
+      <p><button type="button" class="btn-visit" id="imp-bk"><i class="fas fa-download"></i> 1. Baixar cópia do acervo atual</button> <small>Faça antes de importar.</small></p>
+      <div class="form-row"><label for="imp-f">2. Escolher o arquivo da lista (.json)</label><input id="imp-f" type="file" accept=".json,application/json"></div>
+      <div id="imp-out" aria-live="polite"></div></details>`}
     <h4>Acervo cadastrado</h4>
-    <table class="doc-table"><thead><tr><th>Título</th><th>Autor</th><th>Localização</th><th>Exemplares</th><th></th></tr></thead><tbody>${livros().map(l => `<tr><td>${esc(l.titulo)}</td><td>${esc(l.autor)}</td><td>${esc(l.local || '-')}</td><td>${exm(l)}</td><td><button class="icon-btn" data-ed="${l.id}" aria-label="Editar ${esc(l.titulo)}"><i class="fas fa-edit" style="color:var(--accent-color)"></i></button><button class="icon-btn" data-del="${l.id}" aria-label="Excluir ${esc(l.titulo)}"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</tbody></table>`;
+    <table class="doc-table"><thead><tr><th>Título</th><th>Autor</th><th>Idioma</th><th>Localização</th><th>Exemplares</th><th></th></tr></thead><tbody>${livros().map(l => `<tr><td>${esc(l.titulo)}</td><td>${esc(l.autor)}</td><td>${esc(l.idioma || '-')}</td><td>${esc(l.local || '-')}</td><td>${exm(l)}</td><td><button class="icon-btn" data-ed="${l.id}" aria-label="Editar ${esc(l.titulo)}"><i class="fas fa-edit" style="color:var(--accent-color)"></i></button><button class="icon-btn" data-del="${l.id}" aria-label="Excluir ${esc(l.titulo)}"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</tbody></table>`;
     el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { editId = b.dataset.ed; draw(); window.scrollTo(0, 0); });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
       if (ativos(b.dataset.del).length) return alert('Este livro tem empréstimo em aberto. Registre a devolução antes de excluir.');
       if (!confirm('Excluir este livro do acervo?')) return;
       db.set('livros', livros().filter(l => l.id !== b.dataset.del)); draw();
     });
+    // ---- Importar lista de livros (só acrescenta; confere duplicados; pede confirmação) ----
+    const impBk = $('#imp-bk', el);
+    if (impBk) {
+      impBk.onclick = () => {
+        const blob = new Blob([JSON.stringify({ tipo: 'pr-acervo-copia', em: new Date().toISOString(), livros: livros(), emprest: emprest() }, null, 1)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'copia-acervo-' + hoje() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      };
+      $('#imp-f', el).onchange = ev => {
+        const out = $('#imp-out', el), f = ev.target.files[0]; out.innerHTML = ''; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          let p; try { p = JSON.parse(rd.result); } catch (x) { out.innerHTML = '<p class="form-erro" role="alert">Este arquivo não é uma lista válida (.json).</p>'; return; }
+          if (!p || p.tipo !== 'pr-acervo-lista' || !Array.isArray(p.livros)) { out.innerHTML = '<p class="form-erro" role="alert">Este arquivo não é uma lista de livros do CONecta Retiro.</p>'; return; }
+          const chave = l => norm(l.titulo).replace(/[^a-z0-9]+/g, ' ').trim();
+          const ja = new Set(livros().map(chave)), vistos = new Set(), novos = [], iguais = [], rep = [], ruins = [];
+          p.livros.forEach(l => {
+            const t = String(l && l.titulo || '').trim();
+            if (!t || t.length > 200) { ruins.push(l); return; }
+            const k = chave({ titulo: t });
+            if (ja.has(k)) { iguais.push(t); return; }
+            if (vistos.has(k)) { rep.push(t); return; }
+            vistos.add(k); novos.push({ titulo: t, autor: String(l.autor || '').trim().slice(0, 120) || 'A definir', idioma: String(l.idioma || '').trim().slice(0, 40), exemplares: Math.min(999, Math.max(0, Math.floor(+l.exemplares) || 0)), obs: String(l.obs || '').slice(0, 300) });
+          });
+          const conf = novos.filter(x => x.exemplares === 0).length;
+          out.innerHTML = `<p><strong>Prévia:</strong> ${novos.length} livro(s) novo(s) (${novos.reduce((s, x) => s + x.exemplares, 0)} exemplares; ${conf} com 0 = a conferir) · ${iguais.length} já existe(m) · ${rep.length} repetido(s) na lista · ${ruins.length} linha(s) inválida(s).</p>
+            <div style="max-height:260px;overflow:auto"><table class="doc-table"><thead><tr><th>Título</th><th>Autor</th><th>Idioma</th><th>Exemplares</th></tr></thead><tbody>${novos.map(x => `<tr><td>${esc(x.titulo)}</td><td>${esc(x.autor)}</td><td>${esc(x.idioma || '-')}</td><td>${x.exemplares}</td></tr>`).join('') || '<tr><td colspan="4" class="vazio">Nada novo para adicionar.</td></tr>'}</tbody></table></div>
+            ${iguais.length ? `<p><small>Já existem (ignorados): ${esc(iguais.slice(0, 8).join('; '))}${iguais.length > 8 ? '…' : ''}</small></p>` : ''}
+            ${novos.length ? `<p><button type="button" class="btn-visit btn-large" id="imp-ok"><i class="fas fa-check"></i> Adicionar ${novos.length} livro(s) ao acervo</button></p>` : ''}`;
+          const ok = $('#imp-ok', out);
+          if (ok) ok.onclick = () => {
+            ok.disabled = true;
+            const ls = livros(), dia = hoje(), lote = uid();
+            novos.forEach((x, i) => ls.push({ id: uid() + '-' + i, titulo: x.titulo, autor: x.autor, idioma: x.idioma, local: '', exemplares: x.exemplares, descricao: '', arquivo: '', capa: '', obs: x.obs, por: me.nome, data: dia, importacao: lote }));
+            if (!db.set('livros', ls)) { out.insertAdjacentHTML('beforeend', '<p class="form-erro" role="alert">Não foi possível gravar (espaço cheio?). Nada foi adicionado.</p>'); ok.disabled = false; return; }
+            impMsg = novos.length + ' livro(s) adicionados ao acervo.'; draw();
+          };
+        };
+        rd.readAsText(f);
+      };
+    }
     const gs = $('#g-s', el); if (gs) gs.onchange = () => { $('#g-qw', el).hidden = gs.value !== 'Empréstimo'; };
     const x = $('#g-x', el); if (x) x.onclick = () => { editId = null; draw(); };
     $('#fl', el).onsubmit = async e => {
@@ -141,14 +192,14 @@ V.gestao = (me, root) => {
       const er = $('#g-e', el), falha = m => { er.textContent = m; er.hidden = false; }; er.hidden = true;
       const t = $('#g-t').value.trim(), a = $('#g-a').value.trim(), lo = $('#g-l').value.trim(), n = parseInt($('#g-n').value, 10), url = $('#g-u').value.trim(), file = $('#g-c').files[0];
       if (!t || !a || !lo) return falha('Preencha título, autor e localização física.');
-      if (!(n >= 1)) return falha('Informe ao menos 1 exemplar.');
+      if (!(n >= 0)) return falha('Informe o número de exemplares (0 se ainda for conferir).');
       if (url && !/^https?:\/\//i.test(url)) return falha('O link deve começar com http:// ou https://');
       if (ed && n < ativos(ed.id).length) return falha('Há mais exemplares emprestados do que o número informado.');
       const emprestado = !ed && $('#g-s').value === 'Empréstimo', quem = emprestado ? $('#g-q').value.trim() : '';
       if (emprestado && !quem) return falha('Informe com quem o livro está emprestado.');
       let capa = ed ? ed.capa : '';
       if (file) { try { capa = await reduz(file); } catch (x2) { return falha('Não foi possível ler a imagem da capa.'); } }
-      const ls = livros(), dados = { titulo: t, autor: a, local: lo, exemplares: n, descricao: $('#g-d').value.trim(), arquivo: url, capa };
+      const ls = livros(), dados = { titulo: t, autor: a, idioma: $('#g-i').value.trim().slice(0, 40), local: lo, exemplares: n, descricao: $('#g-d').value.trim(), arquivo: url, capa };
       const novoId = uid();
       if (ed) Object.assign(ls.find(l => l.id === ed.id), dados); else ls.push({ id: novoId, ...dados, por: me.nome, data: hoje() });
       if (emprestado) { const lo = emprest(); lo.push({ id: uid(), livro: novoId, nome: quem, saida: hoje(), prevista: '', devolvido: '' }); db.set('emprest', lo); }
