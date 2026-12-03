@@ -31,7 +31,20 @@ const pad = n => String(n).padStart(2, '0');
 //   RE-AAAA.N  = Reunião de Escola (N = 1ª ou 2ª do ano) · com um sufixo -D1, -D2 quando cada dia da reunião tem ata própria
 //   REX-AAAA.N = Reunião extraordinária · ATA-AAAA.N = outras atas.   Ex.: RE-2026.1, RE-2026.2-D1, RE-2026.2-D2, RE-2011.1
 const PREF_ATA = { 'Reunião de Escola': 'RE', 'Reunião extraordinária': 'REX' };
-const codigoOk = c => /^(RE|REX|ATA)-(19|20)\d{2}\.\d{1,2}(-D\d)?$/.test(c || '');
+const codigoOk = c => /^(RE|REX|ATA)-(19|20)\d{2}\.\d{1,2}(-D\d)?(-V\d{1,2})?$/.test(c || ''); // -V1, -V2: versões parciais/anteriores da mesma ata
+// Lê o nome padronizado do arquivo no Drive: "RE-2012.1 - Título - 03 e 04-03-2012.doc" -> código, título, data, categoria. Nome fora do padrão -> null.
+const ataDoNome = nome => {
+  const base = String(nome || '').replace(/\.[A-Za-z0-9]{2,5}$/, ''), m = /^((RE|REX|ATA)-\d{4}\.\d{1,2}(?:-D\d)?(?:-V\d{1,2})?) - (.+)$/.exec(base);
+  if (!m) return null;
+  const k = m[3].lastIndexOf(' - '); if (k < 1) return null;
+  const titulo = m[3].slice(0, k).trim(), t = m[3].slice(k + 3).trim();
+  const c = /^(\d{2}) e (\d{2})-(\d{2})-(\d{4})/.exec(t) || /^(\d{2})-(\d{2})-(\d{4})/.exec(t); if (!c) return null;
+  const iso = c.length === 5 ? c[4] + '-' + c[3] + '-' + c[1] : c[3] + '-' + c[2] + '-' + c[1];
+  const d = new Date(iso + 'T12:00:00'); if (isNaN(d) || d.toISOString().slice(0, 10) !== iso) return null;
+  return { codigo: m[1], titulo, data: iso, ano: +iso.slice(0, 4), dataTexto: t, versao: /-V\d+$/.test(m[1]), categoria: m[2] === 'RE' ? 'Reunião de Escola' : m[2] === 'REX' ? 'Reunião extraordinária' : 'Outras atas' };
+};
+// Pastas do Drive que viram ata cadastrada: só as de ano (2011, 2012...). "_A verificar", "Versões originais..." e "Restrito..." só aparecem na lista.
+const pastaDeAno = p => /^(19|20)\d{2}$/.test(String(p || ''));
 const sugereCodigo = (lista, d) => { // próxima numeração livre do ano para o tipo da ata
   const pre = (PREF_ATA[d.categoria] || 'ATA') + '-' + String(d.data || '').slice(0, 4) + '.';
   const usados = lista.filter(x => x.id !== d.id && String(x.codigo || '').startsWith(pre)).map(x => parseInt(String(x.codigo).slice(pre.length), 10) || 0);
@@ -289,7 +302,7 @@ const enquete = (D, i, lang = 'pt', hoje = () => new Date().toISOString().slice(
 const msgCobrar = (D, i, link, lang = 'pt', nome = '') => { const T = MSG2[lang] || MSG2.pt;
   return [T.ola(nome), T.pIntro(nomeLang(D, lang)), '', ...linhasPonto(T, i, lang), '', T.pPerg, '', T.pFim(link)].join('\n'); };
 const waNum = v => { const d = String(v || '').replace(/\D/g, ''); return d.length < 10 ? '' : d.length <= 11 ? '55' + d : d; };
-window.PR_DOCUMENTOS = { AREAS, CALS, CAT_FIXA, fixas, eventos, gerirFixas, codigoOk, sugereCodigo, darEncaminhamento, msgResumo, msgStatus, enquete, msgCobrar, waNum, salvarEnc, curto, lerTranscricao, abrir(me, root, H, lugar = 'docs') { // lugar: 'docs' (Documentos e Calendários) ou 'mapa' (Documentação IP)
+window.PR_DOCUMENTOS = { ataDoNome, pastaDeAno, AREAS, CALS, CAT_FIXA, fixas, eventos, gerirFixas, codigoOk, sugereCodigo, darEncaminhamento, msgResumo, msgStatus, enquete, msgCobrar, waNum, salvarEnc, curto, lerTranscricao, abrir(me, root, H, lugar = 'docs') { // lugar: 'docs' (Documentos e Calendários) ou 'mapa' (Documentação IP)
   const { db, esc, $, uid, hoje, fmtData, norm } = H;
   const pode = H.tem(me, 'documentos'); // administrador ou Responsável pelos Documentos e Calendários
   const anoHoje = +hoje().slice(0, 4);
@@ -381,6 +394,50 @@ window.PR_DOCUMENTOS = { AREAS, CALS, CAT_FIXA, fixas, eventos, gerirFixas, codi
       <p>${ZM.ano ? '<button type="button" class="btn-visit" id="zm-mes"><i class="fas fa-calendar-alt"></i> Ver por período de 30 dias</button>' : `<button type="button" class="btn-visit" id="zm-ano"><i class="fas fa-search"></i> Buscar os últimos 12 meses</button> <button type="button" class="btn-visit" id="zm-ant"><i class="fas fa-chevron-left"></i> 30 dias antes</button>${ZM.ate ? ' <button type="button" class="btn-visit" id="zm-dep">30 dias depois <i class="fas fa-chevron-right"></i></button>' : ''}`} <button type="button" class="btn-visit" id="zm-x" style="background:#6c7a7b">Fechar</button></p>
       <p><small>Antes de apagar: se o vídeo for importante, baixe ou publique no YouTube (não listado). Apagar libera o espaço na hora e não tem volta.</small></p></section>`;
   };
+  // ---------- Pasta de atas no Google Drive (02/12/2026): lista/baixa os arquivos (função 'drive') e cadastra as atas no banco ----------
+  const DR = { aberto: false, lista: null, erro: '', carregando: false, trunc: false, res: '' };
+  const driveLigado = () => zoomLigado();
+  const syncReg = () => docs().find(d => d.id === 'sync-drive-atas') || null; // registro oculto (area '_sync') com a última sincronização
+  const kb = b => b >= 1048576 ? (b / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  const erroDrive = r => r.status === 403 ? ((r.corpo && r.corpo.erro) || 'Sem permissão.') : r.status === 502 || r.status === 503 ? ((r.corpo && r.corpo.erro) || 'A ligação com o Drive ainda não foi configurada.') : (r.corpo && r.corpo.erro) || 'Não foi possível falar com o Drive (' + r.status + ').';
+  const dataHoraBR = iso => { const d = new Date(iso); return isNaN(d) ? '' : fmtData(isoBR(iso)) + ' ' + horaBR(iso); };
+  const driveBloco = () => {
+    const sr = syncReg(), ul = sr ? `<p><small><i class="fas fa-sync"></i> Última sincronização: <b>${esc(dataHoraBR(sr.em))}</b>${sr.por ? ' por ' + esc(sr.por) : ''}. ${esc(sr.resumo || '')}</small></p>` : '<p><small>Ainda não houve sincronização.</small></p>';
+    const ausentes = docs().filter(d => d.area === 'atas' && d.driveId && d.driveAusente);
+    const linhas = (DR.lista || []).slice().sort((a, b) => (b.pasta || '').localeCompare(a.pasta || '') || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+    return `<section class="tip-box" style="display:block" id="dr-box"><h4 style="margin-top:0"><i class="fab fa-google-drive"></i> Arquivos da pasta do Drive</h4>
+      <p><small>Pasta "Atas Reuniões PR Provisória" (privada: só aparece aqui para quem tem acesso à área restrita). ${pode ? 'Ao sincronizar, as atas novas são cadastradas na lista abaixo com o arquivo ligado; o que você já editou não é alterado.' : ''}</small></p>
+      ${ul}
+      ${DR.res ? `<p class="tip-box" role="status"><i class="fas fa-check-circle"></i> ${esc(DR.res)}</p>` : ''}
+      ${ausentes.length ? `<p class="form-erro" role="alert">Estas atas não estão mais na pasta do Drive (foram movidas ou apagadas lá): ${ausentes.map(d => esc(d.codigo || d.titulo)).join(', ')}. O cadastro foi mantido.</p>` : ''}
+      ${DR.carregando ? '<p>Buscando no Drive…</p>' : DR.erro ? `<p class="form-erro" role="alert">${esc(DR.erro)}</p>` : DR.lista && !DR.lista.length ? '<p class="vazio">A pasta está vazia.</p>' : DR.lista ? `${DR.trunc ? '<p class="form-erro">A lista foi cortada em 600 arquivos.</p>' : ''}<div style="overflow-x:auto"><table class="doc-table"><thead><tr><th>Pasta</th><th>Arquivo</th><th>Tamanho</th><th>Alterado</th><th></th></tr></thead><tbody>${linhas.map(f => { const i = DR.lista.indexOf(f); return `<tr><td>${esc(f.pasta || '(raiz)')}${f.restrito ? ' <span class="badge-status badge-uso">restrito</span>' : ''}</td><td>${esc(f.nome)}${ataDoNome(f.nome) ? '' : ' <span class="badge-status badge-uso">fora do padrão</span>'}</td><td>${kb(f.tamanho || 0)}</td><td>${esc(dataHoraBR(f.em))}</td><td style="white-space:nowrap"><button type="button" class="btn-visit" data-drv="${i}"><i class="fas fa-download"></i> Baixar</button>${pode && /^https:\/\/(drive|docs)\.google\.com\//.test(f.link || '') ? ` <a class="btn-visit" href="${esc(f.link)}" target="_blank" rel="noopener" style="background:#6c7a7b">Abrir no Drive</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+      <p class="no-print">${pode ? '<button type="button" class="btn-visit" id="dr-sync"><i class="fas fa-sync"></i> Sincronizar agora</button> ' : ''}<button type="button" class="btn-visit" id="dr-ver" style="background:#6c7a7b"><i class="fas fa-list"></i> Só atualizar a lista</button> <button type="button" class="btn-visit" id="dr-x" style="background:#6c7a7b">Fechar</button></p></section>`;
+  };
+  const carregaDrive = async () => { DR.carregando = true; DR.erro = ''; draw();
+    const r = await PR_SUPABASE.funcao('drive', { acao: 'atas_listar' }); DR.carregando = false;
+    if (r.status === 200 && r.corpo) { DR.lista = r.corpo.arquivos || []; DR.trunc = !!r.corpo.truncou; } else { DR.lista = null; DR.erro = erroDrive(r); }
+    draw(); return r.status === 200; };
+  const sincronizaDrive = async () => {
+    DR.res = ''; if (!await carregaDrive()) return;
+    const l = docs(), agora = new Date().toISOString(); let novas = 0, ligadas = 0, atualizadas = 0, fora = 0; const vistos = new Set();
+    DR.lista.forEach(f => {
+      if (f.restrito || !pastaDeAno(f.pasta)) return;             // restrito, "_A verificar" e "Versões originais": só aparecem na lista
+      const a = ataDoNome(f.nome); if (!a) { fora++; return; }
+      vistos.add(f.id);
+      let d = l.find(x => x.area === 'atas' && x.driveId === f.id);
+      if (!d) d = l.find(x => x.area === 'atas' && !x.driveId && x.codigo === a.codigo);   // já cadastrada à mão com o mesmo código: só liga
+      if (d) { const antes = d.driveId; d.driveId = f.id; d.driveNome = f.nome; d.driveEm = f.em; d.driveLink = f.link; delete d.driveAusente; if (!antes) ligadas++; else atualizadas++; return; }
+      l.push({ id: uid(), area: 'atas', codigo: a.codigo, titulo: a.titulo, data: a.data, ano: a.ano, categoria: a.categoria, descricao: '', arquivo: '', arqNome: '', link: '', videos: [], anexos: [], enc: [], transcricao: '', origem: 'drive', driveId: f.id, driveNome: f.nome, driveEm: f.em, driveLink: f.link, por: me.nome, criado: hoje() }); novas++; });
+    let sumiram = 0; l.forEach(d => { if (d.area === 'atas' && d.driveId && !vistos.has(d.driveId) && !d.driveAusente) { d.driveAusente = true; sumiram++; } });
+    const resumo = `${novas} ata(s) nova(s), ${ligadas} ligada(s) a cadastro já existente, ${atualizadas} já conhecida(s), ${fora} fora do padrão de nome, ${sumiram} não encontrada(s) no Drive.`;
+    const sr = l.find(x => x.id === 'sync-drive-atas'); const reg = { id: 'sync-drive-atas', area: '_sync', em: agora, por: me.nome, resumo };
+    if (sr) Object.assign(sr, reg); else l.push(reg);
+    db.set('docs', l); DR.res = 'Sincronização concluída: ' + resumo; draw(); };
+  const baixaDrive = (id, nomeArq, btn) => { const t = btn.innerHTML; btn.disabled = true; btn.textContent = 'Baixando…';
+    PR_SUPABASE.funcao('drive', { acao: 'atas_ver', id }).then(r => { btn.disabled = false; btn.innerHTML = t;
+      if (r.status !== 200 || !r.corpo || !r.corpo.base64) { DR.erro = erroDrive(r); msg = ''; draw(); return; }
+      const bin = atob(r.corpo.base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([u8], { type: r.corpo.tipo || 'application/octet-stream' })), a = document.createElement('a'); a.href = url; a.download = r.corpo.nome || nomeArq || 'ata'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }); };
   const isoBR = z => { const d = new Date(z); return isNaN(d) ? '' : new Date(d.getTime() - 3 * 3600e3).toISOString().slice(0, 10); };
   const horaBR = z => { const d = new Date(z); return isNaN(d) ? '' : new Date(d.getTime() - 3 * 3600e3).toISOString().slice(11, 16); };
   const erroZoom = r => r.status === 503 ? 'A ligação com o Zoom ainda não foi configurada no Supabase (função zoom e os códigos ZOOM_*).' : (r.corpo && r.corpo.erro) || 'Não foi possível falar com o Zoom (' + r.status + ').';
@@ -463,6 +520,8 @@ window.PR_DOCUMENTOS = { AREAS, CALS, CAT_FIXA, fixas, eventos, gerirFixas, codi
     ${area.id === 'atas' ? (() => { const ab = todos.reduce((n, d) => n + (d.enc || []).filter(e => e.status === 'Em aberto').length, 0); return `<p class="tip-box" role="note"><i class="fas fa-tasks"></i> <strong>${ab}</strong> encaminhamento(s) em aberto nas atas. Decisões que precisam de data podem ser levadas ao calendário direto da ata.</p>`; })() : ''}
     ${msg ? `<p class="tip-box" role="status"><i class="fas fa-check-circle"></i> ${esc(msg)}</p>` : ''}
     ${pode && !form && !imp && !trs ? `<p><button class="btn-visit btn-large" id="d-novo"><i class="fas fa-plus-circle"></i> Novo documento</button>${area.id === 'atas' ? ` <label class="btn-visit btn-large" for="d-imp" style="cursor:pointer"><i class="fas fa-file-import"></i> Importar ata preparada</label><input id="d-imp" type="file" accept=".json,application/json" hidden> <label class="btn-visit btn-large" for="d-trs" style="cursor:pointer"><i class="fas fa-closed-captioning"></i> Ata a partir da transcrição</label><input id="d-trs" type="file" accept=".vtt,.srt,.txt,text/vtt,text/plain" hidden>${zoomLigado() ? ' <button type="button" class="btn-visit btn-large" id="d-zoom"><i class="fas fa-video"></i> Gravações do Zoom</button>' : ''}` : ''}</p>${area.id === 'atas' ? '<p class="vazio"><small>"Importar ata preparada": arquivo .json montado pelo Claude a partir da ata, com datas, encaminhamentos e vídeos. "Ata a partir da transcrição": o arquivo de transcrição do Zoom (.vtt) ou a legenda baixada do YouTube Studio (.vtt ou .srt) vira o rascunho da ata, com participantes e o link do vídeo. Você confere tudo antes de gravar.</small></p>' : ''}` : ''}
+    ${area.id === 'atas' && driveLigado() && !form && !imp && !trs && !DR.aberto ? '<p class="no-print"><button type="button" class="btn-visit btn-large" id="dr-abrir"><i class="fab fa-google-drive"></i> Arquivos da pasta do Drive</button></p>' : ''}
+    ${area.id === 'atas' && driveLigado() && DR.aberto && !form && !trs ? driveBloco() : ''}
     ${pode && imp ? impBloco(imp) : ''}
     ${pode && trs ? trsBloco(trs, area) : ''}
     ${pode && ZM.aberto && !trs ? zoomBloco() : ''}
@@ -492,7 +551,7 @@ window.PR_DOCUMENTOS = { AREAS, CALS, CAT_FIXA, fixas, eventos, gerirFixas, codi
         const ext = (d.link && /^https?:\/\//i.test(d.link) ? `<a class="btn-visit" href="${esc(d.link)}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Abrir link</a>` : '')
           + (d.videos || []).filter(v => /^https:\/\//i.test(v.url || '')).map(v => ` <a class="btn-visit" href="${esc(v.url)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> ${esc(v.titulo || 'Vídeo')}</a>`).join('')
           + (d.anexos || []).filter(a => H.safeUrl(a.arquivo || '')).map(a => ` <a class="btn-visit" href="${esc(a.arquivo)}" download="${esc(a.nome || 'anexo')}"><i class="fas fa-paperclip"></i> ${esc(a.rotulo || a.nome || 'Anexo')}</a>`).join('');
-        return `<div class="doc-item"><div class="doc-data">${fmtData(d.data)}</div><div class="doc-corpo" id="doc-${esc(d.id)}">${d.codigo ? `<span class="badge-status" style="background:#1d4a7a;color:#fff" title="Código da ata">${esc(d.codigo)}</span> ` : ''}<strong>${esc(d.titulo)}</strong> <span class="badge-status badge-uso">${esc(d.categoria)}</span>${d.descricao ? `<p>${esc(d.descricao)}</p>` : ''}${area.id === 'atas' && (d.enc || []).length ? `<ul class="enc-lista" style="margin:6px 0 6px 18px">${d.enc.map(e => encItem(d, e)).join('')}</ul>` : ''}${d.transcricao ? `<details style="margin:6px 0"><summary><i class="fas fa-closed-captioning" aria-hidden="true"></i> Ler a transcrição da reunião</summary><pre style="white-space:pre-wrap;max-height:360px;overflow:auto;background:#fff;border:1px solid #dfe6ec;padding:10px;border-radius:8px;font-family:inherit">${esc(d.transcricao)}</pre><button type="button" class="btn-visit" data-trb="${esc(d.id)}"><i class="fas fa-download"></i> Baixar a transcrição (.txt)</button></details>` : ''}<span class="acoes">${link}${ext}${!link && !ext && !d.transcricao ? '<small class="vazio">Sem arquivo anexado</small>' : ''}${pode ? ` <button class="icon-btn" data-ed="${d.id}" aria-label="Editar ${esc(d.titulo)}"><i class="fas fa-edit" style="color:var(--accent-color)"></i></button><button class="icon-btn" data-del="${d.id}" aria-label="Excluir ${esc(d.titulo)}"><i class="fas fa-trash"></i></button>` : ''}</span></div></div>`;
+        return `<div class="doc-item"><div class="doc-data">${fmtData(d.data)}</div><div class="doc-corpo" id="doc-${esc(d.id)}">${d.codigo ? `<span class="badge-status" style="background:#1d4a7a;color:#fff" title="Código da ata">${esc(d.codigo)}</span> ` : ''}<strong>${esc(d.titulo)}</strong> <span class="badge-status badge-uso">${esc(d.categoria)}</span>${d.descricao ? `<p>${esc(d.descricao)}</p>` : ''}${area.id === 'atas' && (d.enc || []).length ? `<ul class="enc-lista" style="margin:6px 0 6px 18px">${d.enc.map(e => encItem(d, e)).join('')}</ul>` : ''}${d.transcricao ? `<details style="margin:6px 0"><summary><i class="fas fa-closed-captioning" aria-hidden="true"></i> Ler a transcrição da reunião</summary><pre style="white-space:pre-wrap;max-height:360px;overflow:auto;background:#fff;border:1px solid #dfe6ec;padding:10px;border-radius:8px;font-family:inherit">${esc(d.transcricao)}</pre><button type="button" class="btn-visit" data-trb="${esc(d.id)}"><i class="fas fa-download"></i> Baixar a transcrição (.txt)</button></details>` : ''}<span class="acoes">${link}${d.driveId && driveLigado() ? ` <button type="button" class="btn-visit" data-drd="${esc(d.id)}"><i class="fab fa-google-drive"></i> Baixar do Drive</button>` : ''}${ext}${!link && !ext && !d.transcricao && !d.driveId ? '<small class="vazio">Sem arquivo anexado</small>' : ''}${pode ? ` <button class="icon-btn" data-ed="${d.id}" aria-label="Editar ${esc(d.titulo)}"><i class="fas fa-edit" style="color:var(--accent-color)"></i></button><button class="icon-btn" data-del="${d.id}" aria-label="Excluir ${esc(d.titulo)}"><i class="fas fa-trash"></i></button>` : ''}</span></div></div>`;
       }).join('')).join('') : `<p class="vazio">${todos.length ? 'Nenhum documento com esses filtros.' : 'Nenhum documento cadastrado ainda.'}</p>`;
       el.querySelectorAll('[data-es]').forEach(x => x.onchange = () => { if (!pode) return; const [di, ei] = x.dataset.es.split('|'), l = docs(), d = l.find(y => y.id === di), e = d && (d.enc || []).find(y => y.id === ei); if (!e) return; e.status = x.value; db.set('docs', l); msg = 'Situação do encaminhamento atualizada.'; draw(); });
       el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { form = b.dataset.ed; msg = ''; draw(); window.scrollTo(0, 0); });
@@ -501,6 +560,14 @@ window.PR_DOCUMENTOS = { AREAS, CALS, CAT_FIXA, fixas, eventos, gerirFixas, codi
     };
     $('#l-a', el).onchange = e => { F.ano = e.target.value; lista(); }; $('#l-c', el).onchange = e => { F.cat = e.target.value; lista(); }; $('#l-q', el).oninput = e => { F.q = e.target.value.trim(); lista(); }; const lab = $('#l-ab', el); if (lab) lab.onchange = () => { F.aberto = lab.checked; lista(); };
     lista();
+    const da = $('#dr-abrir', el); if (da) da.onclick = () => { DR.aberto = true; DR.res = ''; carregaDrive(); };
+    if (DR.aberto && $('#dr-box', el)) {
+      $('#dr-x', el).onclick = () => { DR.aberto = false; DR.res = ''; draw(); };
+      $('#dr-ver', el).onclick = () => { DR.res = ''; carregaDrive(); };
+      const ds = $('#dr-sync', el); if (ds) ds.onclick = () => { if (pode) sincronizaDrive(); };
+      el.querySelectorAll('[data-drv]').forEach(b => b.onclick = () => { const f = DR.lista[+b.dataset.drv]; if (f) baixaDrive(f.id, f.nome, b); });
+    }
+    el.querySelectorAll('[data-drd]').forEach(b => b.onclick = () => { const d = docs().find(x => x.id === b.dataset.drd); if (d && d.driveId) baixaDrive(d.driveId, d.driveNome, b); });
     const nv = $('#d-novo', el); if (nv) nv.onclick = () => { form = 'novo'; msg = ''; draw(); };
     const fi = $('#d-imp', el); if (fi) fi.onchange = () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader();
       rd.onload = () => { const v = validaPacote(rd.result); if (typeof v === 'string') { msg = v; draw(); return; } imp = v; msg = ''; draw(); window.scrollTo(0, 0); }; rd.readAsText(f); };

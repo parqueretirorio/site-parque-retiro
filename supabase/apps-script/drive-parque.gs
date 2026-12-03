@@ -1,7 +1,7 @@
 // Google Apps Script do Parque Retiro — roda NA CONTA parqueretirorio@gmail.com (sem Google Cloud).
 // Faz o trabalho no Drive para a função "drive" do Supabase (que confere quem está logado).
 // Instalação: script.google.com (logado como parqueretirorio@gmail.com) > Novo projeto > colar este código >
-//   Configurações do projeto (engrenagem) > Propriedades do script: TOKEN = (texto longo e secreto), CAMPANHAS_ID, ALBUM_ID >
+//   Configurações do projeto (engrenagem) > Propriedades do script: TOKEN = (texto longo e secreto), CAMPANHAS_ID, ALBUM_ID, ATAS_ID (pasta "Atas Reuniões PR Provisória", só leitura) >
 //   Implantar > Nova implantação > Tipo: App da Web > Executar como: Eu > Quem tem acesso: Qualquer pessoa > Implantar (autorizar).
 //   Copie o endereço terminado em /exec: ele vai, com o TOKEN, para os segredos do Supabase. Nunca para o site.
 var PASTA = 'application/vnd.google-apps.folder';
@@ -15,7 +15,9 @@ function doPost(e) {
     var c = JSON.parse(e.postData.contents);
     if (!prop('TOKEN') || c.token !== prop('TOKEN')) return erro('Não autorizado.');
     var a = c.acao;
-    if (a === 'status') return ok({ campanhas: !!prop('CAMPANHAS_ID'), album: !!prop('ALBUM_ID') });
+    if (a === 'status') return ok({ campanhas: !!prop('CAMPANHAS_ID'), album: !!prop('ALBUM_ID'), atas: !!prop('ATAS_ID') });
+    if (a === 'atas_listar') return atasListar(!!c.admin);
+    if (a === 'atas_ver') return atasVer(c.id, !!c.admin);
     if (a === 'album') return album();
     if (a === 'cur_eventos') return curEventos(c.onde);
     if (a === 'cur_fotos') return curFotos(c.onde, c.evento, c.de, c.n);
@@ -187,4 +189,45 @@ function fotoEnviar(cod, arq, autor) {
   var b = Utilities.newBlob(Utilities.base64Decode(arq.base64), arq.tipo, data + ' - ' + quem + ' - ' + limpo(arq.nome));
   var novo = f.createFile(b); novo.setDescription('enviada por ' + quem + ' em ' + data + ' (autorização de uso marcada)');
   return ok({});
+}
+
+// ---------- Atas de reunião (02/12/2026): LEITURA da pasta "Atas Reuniões PR Provisória" (ATAS_ID). Nada é criado, movido nem apagado aqui. ----------
+// A pasta tem uma subpasta por ano (2011, 2012...). Pastas especiais: "Restrito (administrador)" (só administradores veem), "_A verificar",
+// "Versões originais ..." (aparecem na lista, mas não viram ata) e "Fora das atas ..." (ignorada).
+function atasRaiz() { var id = prop('ATAS_ID'); if (!id) throw new Error('A pasta das atas ainda não foi configurada (propriedade ATAS_ID do script).'); return DriveApp.getFolderById(id); }
+function atasListar(admin) {
+  var raiz = atasRaiz(), out = [], truncou = false, ss = raiz.getFolders(), s, nome, restrito;
+  function ler(pasta, rotulo, restr) {
+    var fs = pasta.getFiles(), f;
+    while (fs.hasNext()) {
+      if (out.length >= 600) { truncou = true; return; }
+      f = fs.next();
+      out.push({ id: f.getId(), nome: f.getName(), tipo: f.getMimeType(), tamanho: f.getSize(), em: f.getLastUpdated(), link: f.getUrl(), pasta: rotulo, restrito: restr });
+    }
+  }
+  ler(raiz, '', false);
+  while (ss.hasNext()) {
+    s = ss.next(); nome = s.getName(); restrito = /^restrito/i.test(nome);
+    if (/^fora das atas/i.test(nome)) continue;
+    if (restrito && !admin) continue;
+    ler(s, nome, restrito);
+  }
+  return ok({ pasta: { nome: raiz.getName() }, arquivos: out, truncou: truncou, em: new Date().toISOString() });
+}
+function atasDentro(arq, base, admin) { // devolve { dentro, restrito }: o arquivo está na pasta das atas (até 2 níveis)?
+  var ps = arq.getParents(), p, q, r = { dentro: false, restrito: false };
+  while (ps.hasNext()) {
+    p = ps.next();
+    if (p.getId() === base.getId()) r.dentro = true;
+    else { q = p.getParents(); while (q.hasNext()) if (q.next().getId() === base.getId()) { r.dentro = true; r.restrito = /^restrito/i.test(p.getName()); } }
+  }
+  return r;
+}
+function atasVer(id, admin) {
+  var arq = DriveApp.getFileById(String(id || '').replace(/[^A-Za-z0-9_-]/g, '')), pos = atasDentro(arq, atasRaiz());
+  if (!pos.dentro) return erro('Este arquivo não pertence à pasta das atas.');
+  if (pos.restrito && !admin) return erro('Este documento é restrito aos administradores.');
+  if (arq.getSize() > 12 * 1024 * 1024) return erro('Arquivo grande demais para baixar aqui. Peça o arquivo direto no Drive.');
+  var bl = /^application\/vnd\.google-apps\.document$/.test(arq.getMimeType()) ? arq.getAs('application/vnd.openxmlformats-officedocument.wordprocessingml.document') : arq.getBlob();
+  return ok({ nome: arq.getName(), tipo: bl.getContentType(), base64: Utilities.base64Encode(bl.getBytes()) });
 }
