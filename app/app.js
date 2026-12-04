@@ -24,7 +24,7 @@ let me = null;
 // Mensagens do login vêm em português do adaptador; aqui viram o idioma do app.
 const traduzErro = m => /incorretos/.test(m) ? t('errCred') : /confirmar seu e-mail/.test(m) ? t('errConf') : /Sem conexão/.test(m) ? t('errRede') : /Muitas tentativas/.test(m) ? t('errMuitas') : m;
 
-const VERSAO = '1.6.6', DATA_VERSAO = '20/11/2026'; // ao publicar mudança no app: trocar aqui, em versao.json e em sw.js
+const VERSAO = '1.6.7', DATA_VERSAO = '04/12/2026'; // ao publicar mudança no app: trocar aqui, em versao.json e em sw.js
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ---------- Instalar o app e atualizações ---------- */
@@ -191,8 +191,12 @@ function biblioteca() {
 function areas() {
   document.title = t('todasTit') + ' · CONecta Retiro';
   const tabs = abas(), grupos = (A ? A.AREAS : []).map(a => [a, tabs.filter(t => t[5] === a.id)]).filter(g => g[1].length);
+  const GD = (A && A.GRUPO_DE) || {}, GR = (A && A.GRUPOS) || [];
+  const nomeArea = a => t('area_' + a.id) === 'area_' + a.id ? a.nome : t('area_' + a.id);
+  // Sanfona (04/12/2026): cada área abre e fecha; dentro dela, os grupos (Elementos, Ajude o Parque) também. Mesmas ferramentas e permissões de antes.
+  const sanfona = (l, a) => l.filter(x => !GD[x[0]]).map(x => linhaFerr(x)).join('') + GR.map(g => { const gl = l.filter(x => GD[x[0]] === g.id); return gl.length ? `<details class="sanf sanf-g"><summary><i class="fas ${g.icone}" aria-hidden="true"></i> ${esc(g.nome)}</summary><div class="lista">${gl.map(x => linhaFerr(x)).join('')}</div></details>` : ''; }).join('');
   tela.innerHTML = topo(t('todasTit'), true) + aviso() + `<main>
-    ${grupos.map(([a, l]) => `<h2><i class="fas ${a.icone}" aria-hidden="true"></i> ${esc(t('area_' + a.id) === 'area_' + a.id ? a.nome : t('area_' + a.id))}</h2><div class="lista">${l.map(t => linhaFerr(t)).join('')}</div>`).join('')}
+    ${grupos.map(([a, l], i) => `<details class="sanf"${i === 0 ? ' open' : ''}><summary><i class="fas ${a.icone}" aria-hidden="true"></i> ${esc(nomeArea(a))} <span class="sanf-n">${l.length}</span></summary><div class="lista">${sanfona(l, a)}</div></details>`).join('')}
   </main>`;
 }
 

@@ -1726,6 +1726,8 @@ function painel() {
   window.addEventListener('resize', () => { if (!estreito()) fechaGrupos(); });
   document.addEventListener('click', ev => { if (!nav.contains(ev.target)) fechaTudo(); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fechaTudo(); });
+  // Menu lateral opcional (menu-lateral.js): mesmas ferramentas e permissões; o botão do topo alterna com o visual antigo. Fora do app.
+  if (!emApp && window.PR_MENU_LATERAL) window.PR_MENU_LATERAL.montar({ me, tabs, AREAS, GRUPOS, GRUPO_DE, irPara: k => irPara(k) });
   if (!temp && cadastroIncompleto(me)) {
     const falt = [!nomeCompletoOk(me.nome) && 'nome completo', !zapOk(me.whatsapp) && 'WhatsApp', !(me.lgpd && me.lgpd.aceite) && 'autorização LGPD'].filter(Boolean).join(', ');
     const box = document.createElement('div'); box.id = 'cad-aviso'; box.className = 'tip-box'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Complete seu cadastro');
@@ -1785,7 +1787,7 @@ function painel() {
   }
   if (alvo) irPara(alvo);
 }
-window.PR_AREA = { abasDe: m => abasDe(m), AREAS, NIV, FUNC, statusDe: u => statusDe(u), tem };
+window.PR_AREA = { abasDe: m => abasDe(m), AREAS, GRUPOS, GRUPO_DE, NIV, FUNC, statusDe: u => statusDe(u), tem };
 
 const STATUS_MSG = {
   pendente: 'Seu cadastro ainda aguarda aprovação do administrador. Você receberá o acesso assim que for aprovado.',

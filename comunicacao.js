@@ -76,7 +76,19 @@ const pad = n => String(n).padStart(2, '0');
 const addDia = (iso, k) => { const x = new Date(iso + 'T12:00:00'); x.setDate(x.getDate() + k); return x.toISOString().slice(0, 10); };
 const domingoDe = iso => addDia(iso, -new Date(iso + 'T12:00:00').getDay());
 
-window.PR_COMUNICACAO = { STATUS, abrir(me, root, H) {
+const SUBS_EXTRA = [['equipe', 'Equipe e convidados'], ['arq', 'Arquivos'], ['drive', 'Arquivos do Drive'], ['ind', 'Indicadores'], ['conect', 'Conectores']];
+const SO_ADMIN = ['tipos', 'equipe', 'conect']; // etapa Ajustes: só administração (decisão de 30/11 e 02/12/2026) // etapa Ajustes: só administração
+// Etapas (Fase 1, 01/12/2026): as abas existentes continuam todas disponíveis, agrupadas por etapa do trabalho. [id, nome, ícone, [ids das sub-abas]]
+const ETAPAS = [['planejar', 'Planejar', 'fa-compass', ['cal', 'gerar', 'proj', 'quadros', 'fixas', 'brief']], ['criar', 'Criar', 'fa-pen-fancy', ['pub', 'site', 'arq', 'drive']], ['divulgar', 'Divulgação', 'fa-bullhorn', ['redes', 'emkt']], ['acompanhar', 'Publicar e acompanhar', 'fa-chart-line', ['acomp', 'ind']], ['ajustes', 'Ajustes', 'fa-sliders-h', ['tipos', 'equipe', 'conect']]];
+// Estrutura do menu da Comunicação para quem pode vê-la (usada também pelo menu lateral): [[nome da etapa, ícone, [[id, nome], ...]], ...].
+function estruturaMenu(me) {
+  const gestor = me.nivel === 'administrador' || (me.funcoes || []).includes('comunicacao');
+  if (!gestor) return [];
+  const dis = (window.PR_COM_COLAB ? SUBS.concat(SUBS_EXTRA) : SUBS).concat([['acomp', 'Painel de acompanhamento']]).filter(t => me.nivel === 'administrador' || !SO_ADMIN.includes(t[0]));
+  const nome = id => (dis.find(t => t[0] === id) || [])[1];
+  return ETAPAS.map(e => [e[1], e[2], e[3].filter(nome).map(id => [id, nome(id)])]).filter(e => e[2].length);
+}
+window.PR_COMUNICACAO = { STATUS, estruturaMenu, abrir(me, root, H) {
   const { db, esc, $, uid, hoje, fmtData, norm, reduz, safeUrl } = H;
   const D = window.PR_DOCUMENTOS;
   // Somente administrador e Responsável pela Comunicação criam, editam, aprovam e publicam o planejamento.
@@ -661,11 +673,9 @@ window.PR_COMUNICACAO = { STATUS, abrir(me, root, H) {
   R.fixas = el => D.gerirFixas(el, H, true, m => { msg = m; draw(); });
 
   /* ---------- Estrutura da aba ---------- */
-  const SUBS_COLAB = [['colab', 'Minhas publicações'], ['brief', 'Briefing para o Claude']], SUBS_EXTRA = [['equipe', 'Equipe e convidados'], ['arq', 'Arquivos'], ['drive', 'Arquivos do Drive'], ['ind', 'Indicadores'], ['conect', 'Conectores']];
-  const SO_ADMIN = ['tipos', 'equipe', 'conect']; // etapa Ajustes: só administração (decisão de 30/11 e 02/12/2026)
+  const SUBS_COLAB = [['colab', 'Minhas publicações'], ['brief', 'Briefing para o Claude']];
   const subsAtuais = () => !gestor ? SUBS_COLAB : (CB ? SUBS.concat(SUBS_EXTRA) : SUBS).concat([['acomp', 'Painel de acompanhamento']]).filter(t => me.nivel === 'administrador' || !SO_ADMIN.includes(t[0]));
   // Etapas (Fase 1, 01/12/2026): as abas existentes continuam todas disponíveis, agora agrupadas por etapa do trabalho.
-  const ETAPAS = [['planejar', 'Planejar', 'fa-compass', ['cal', 'gerar', 'proj', 'quadros', 'fixas', 'brief']], ['criar', 'Criar', 'fa-pen-fancy', ['pub', 'site', 'arq', 'drive']], ['divulgar', 'Divulgação', 'fa-bullhorn', ['redes', 'emkt']], ['acompanhar', 'Publicar e acompanhar', 'fa-chart-line', ['acomp', 'ind']], ['ajustes', 'Ajustes', 'fa-sliders-h', ['tipos', 'equipe', 'conect']]];
   R.acomp = el => {
     const l = posts(), hj = hoje(), n = f => l.filter(f).length;
     const k = [['Publicações planejadas', n(p => p.status !== 'Publicada'), '#2a7ab5'], ['Atrasadas ou para hoje', devidas(), '#a31d21'], ['Aguardando aprovação', n(p => p.status === 'Aguardando aprovação'), '#6a3d9a'], ['Agendadas', n(p => p.status === 'Agendada'), '#827717'], ['Publicadas', n(p => p.status === 'Publicada'), '#00838f']];

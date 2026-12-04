@@ -1499,3 +1499,41 @@ body.modo-app #tab pre, body.modo-app #tab code { white-space: pre-wrap; word-br
 .qd-msg.erro{border-left-color:#a31d21;background:#fdecea}.qd-msg.ok{border-left-color:#2e7d32}
 @media (max-width:760px){.qd-board{grid-template-columns:1fr;overflow-x:visible}.qd-col{min-height:0}.qd-acoes .btn-visit,.qd-acoes .btn-sec,.qd-acoes select{flex:1 1 100%;min-height:44px}}
 @media print{.qd-board{grid-template-columns:repeat(5,1fr)}.qd-acoes{display:none}}
+
+/* Menu lateral da área restrita (04/12/2026) — só vale com body.visual-lateral (tela >= 900px e escolha do usuário). */
+.ml-alternar { margin-left: auto; margin-right: 8px; }
+body.visual-lateral #app.ml-on { display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+body.visual-lateral #app.ml-on > .painel-top, body.visual-lateral #app.ml-on > #tab, body.visual-lateral #app.ml-on > #lat-inicio, body.visual-lateral #app.ml-on > #emkt-bar { grid-column: 2; }
+body.visual-lateral #app.ml-on > #menu-lateral { grid-column: 1; grid-row: 1 / span 20; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+body.visual-lateral #areas { display: none; }
+.ml { background: #fff; border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; }
+.ml[hidden] { display: none; }
+.ml-cab { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+.ml-logo, .ml-av { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--primary-color); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.ml-av { border-radius: 50%; background: var(--accent-color); font-size: .8rem; }
+.ml-marca, .ml-quem { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+.ml-marca small, .ml-quem small { color: #5d6b78; font-size: .75rem; }
+.ml-quem strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-recolher { border: 0; background: none; cursor: pointer; font-size: 1rem; color: #5d6b78; padding: 6px; border-radius: 6px; }
+.ml-perfil { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-color); margin-bottom: 8px; }
+.ml ul { list-style: none; margin: 0; padding: 0; }
+.ml-sublista, .ml-sub { margin-left: 12px; padding-left: 8px; border-left: 2px solid var(--border-color); }
+.ml-gbt, .ml-item, .ml-subitem, .ml-chev { font: inherit; border: 0; background: none; cursor: pointer; text-align: left; border-radius: 8px; color: inherit; }
+.ml-gbt, .ml-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; font-size: .9rem; }
+.ml-abt { font-weight: 700; }
+.ml-gbt .ml-seta { margin-left: auto; font-size: .7rem; transition: transform .15s; }
+.ml-gbt[aria-expanded="true"] .ml-seta { transform: rotate(90deg); }
+.ml-linha { display: flex; align-items: center; }
+.ml-chev { padding: 8px; font-size: .7rem; }
+.ml-chev[aria-expanded="true"] i { transform: rotate(90deg); }
+.ml-subitem { display: block; width: 100%; padding: 6px 10px; font-size: .84rem; }
+.ml-etapa { margin: 8px 0 2px 6px; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #5d6b78; }
+.ml-gbt:hover, .ml-item:hover, .ml-subitem:hover, .ml-chev:hover { background: var(--bg-light); }
+.ml [aria-current] { background: var(--primary-color); color: #fff; }
+.ml-gbt.ml-tem-ativa { color: var(--primary-color); font-weight: 700; }
+.ml-tag { margin-left: auto; font-size: .68rem; background: #fdebd0; color: #7e5109; border-radius: 10px; padding: 1px 8px; }
+.ml-pend { background: #c0392b; color: #fff; border-radius: 10px; font-size: .7rem; padding: 0 7px; margin-left: auto; }
+.ml-gbt:focus-visible, .ml-item:focus-visible, .ml-subitem:focus-visible, .ml-chev:focus-visible, .ml-recolher:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 2px; }
+.ml-compacto .ml-rot, .ml-compacto .ml-sublista, .ml-compacto .ml-perfil .ml-quem { display: none; }
+.ml-compacto .ml-cab { flex-direction: column; }
+@media (max-width: 899px) { #menu-lateral, #lat-inicio, .ml-alternar { display: none !important; } }
