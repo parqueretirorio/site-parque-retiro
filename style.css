@@ -1434,6 +1434,7 @@ body.modo-app #tab pre, body.modo-app #tab code { white-space: pre-wrap; word-br
 .dsc-form label { display: block; margin: 8px 0 3px; font-weight: 600; font-size: .9rem; }
 .dsc-form label small { font-weight: 400; color: #566; }
 .dsc-form input, .dsc-form textarea { width: 100%; box-sizing: border-box; }
+.dsc-form textarea.dsc-campo { font: inherit; resize: vertical; min-height: 4.2em; line-height: 1.35; }
 .dsc-modo { position: relative; }
 .dsc-chip { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid #99a; border-radius: 8px; background: #fff; cursor: pointer; font-size: .95rem; }
 .dsc-pop { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; width: min(340px, 100%); background: #fff; border: 1px solid #99a; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; }

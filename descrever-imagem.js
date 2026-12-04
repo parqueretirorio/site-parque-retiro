@@ -45,10 +45,10 @@ function abrir(o) {
       <div class="dsc-form">
         <div class="dsc-modo"><button type="button" class="dsc-chip" id="dsc-m" aria-haspopup="listbox" aria-expanded="false"><i class="fas fa-sliders-h" aria-hidden="true"></i> <span id="dsc-mt"></span> <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
           <div class="dsc-pop" id="dsc-lista" role="listbox" aria-label="Modo" hidden>${Object.keys(MODOS).map(k => `<button type="button" role="option" class="dsc-op" data-m="${k}"><span class="dsc-n">${k}</span><span><b>${MODOS[k].nome}</b><small>${MODOS[k].info}</small></span></button>`).join('')}</div></div>
-        <label for="dsc-o">O que é a imagem? <small>(ex.: ilustração do Parque com árvores)</small></label><input id="dsc-o" maxlength="200" autocomplete="off">
-        <label for="dsc-tx">Texto que aparece nela <small>(opcional)</small></label><input id="dsc-tx" maxlength="200" autocomplete="off">
-        <label for="dsc-d">Detalhes importantes <small>(opcional: data, local, pessoas, cores)</small></label><input id="dsc-d" maxlength="200" autocomplete="off">
-        <div id="dsc-clw"><label for="dsc-c">Clima ou mensagem <small>(opcional)</small></label><input id="dsc-c" maxlength="200" autocomplete="off"></div>
+        <label for="dsc-o">O que é a imagem? <small>(ex.: ilustração do Parque com árvores)</small></label><textarea id="dsc-o" class="dsc-campo" rows="3" maxlength="500" autocomplete="off"></textarea>
+        <label for="dsc-tx">Texto que aparece nela <small>(opcional)</small></label><textarea id="dsc-tx" class="dsc-campo" rows="3" maxlength="500" autocomplete="off"></textarea>
+        <label for="dsc-d">Detalhes importantes <small>(opcional: data, local, pessoas, cores)</small></label><textarea id="dsc-d" class="dsc-campo" rows="3" maxlength="500" autocomplete="off"></textarea>
+        <div id="dsc-clw"><label for="dsc-c">Clima ou mensagem <small>(opcional)</small></label><textarea id="dsc-c" class="dsc-campo" rows="3" maxlength="500" autocomplete="off"></textarea></div>
         <p><button type="button" class="btn-visit" id="dsc-g"><i class="fas fa-magic" aria-hidden="true"></i> Montar texto</button> <button type="button" class="btn-visit" id="dsc-p"><i class="fas fa-copy" aria-hidden="true"></i> Copiar pedido para o Claude</button></p>
         <label for="dsc-r">Texto <small>(pode editar)</small></label><textarea id="dsc-r" rows="4"></textarea>
         <p class="dsc-cont" id="dsc-cont" role="status"></p>

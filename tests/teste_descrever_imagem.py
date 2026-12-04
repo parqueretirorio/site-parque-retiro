@@ -28,6 +28,13 @@ async def main():
         await pg.wait_for_selector('.dsc-box')
         ok(await pg.evaluate("document.activeElement.id") == 'dsc-o', "foco vai ao primeiro campo")
         ok(await pg.locator('#dsc-clw').is_hidden(), "campo de clima só no modo 4")
+        longo = ('Ilustração do Parque com árvores, trilha de pedras e pessoas conversando. ' * 7)[:480]
+        await pg.fill('#dsc-o', longo)
+        ok(await pg.evaluate("document.querySelector('#dsc-o').tagName") == 'TEXTAREA' and await pg.evaluate("document.querySelector('#dsc-o').maxLength") == 500, "campos maiores: caixa de texto com limite de 500")
+        ok(len(await pg.input_value('#dsc-o')) == 480, "texto de 480 caracteres cabe inteiro (antes parava em 200)")
+        altura = await pg.evaluate("document.querySelector('#dsc-o').getBoundingClientRect().height")
+        ok(altura >= 55, f"a caixa tem 3 linhas de altura ({altura:.0f}px)")
+        await pg.fill('#dsc-o', 'x' * 600); ok(len(await pg.input_value('#dsc-o')) == 500, "acima de 500 não passa")
         await pg.fill('#dsc-o', 'imagem de ilustração do Parque com árvores'); await pg.fill('#dsc-tx', 'Almoço 29/11'); await pg.fill('#dsc-d', 'tons de verde')
         await pg.click('#dsc-g'); v = await pg.input_value('#dsc-r')
         ok(v == 'Ilustração do Parque com árvores, com o texto “Almoço 29/11”, tons de verde.', "modo 1 monta texto sem prefixo 'imagem de': " + v)
