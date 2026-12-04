@@ -134,9 +134,19 @@ function abrir(me, root, H) {
   // Co-responsável (escolhido pelo responsável ou pelo Administrador das Atividades): só acompanha a participação (nome, WhatsApp, pagamento, presença).
   const ehCo = a => !!a && Array.isArray(a.coResp) && a.coResp.map(x => String(x).toLowerCase()).includes(String(me.email || '').toLowerCase());
   const pessoas = () => (db.get('users', []) || []).filter(u => (u.status || 'aprovado') === 'aprovado' && u.email);
-  const S = { edit: '', msg: '', erro: '', foto: null, banner: null, bannerM: null, cat: '', part: '' };
+  const S = { edit: '', msg: '', erro: '', foto: null, banner: null, bannerM: null, cat: '', part: '', ficha: '' };
   const lista = () => db.get('atividades', []);
   const draw = () => {
+    if (S.ficha) { // Ficha da atividade (E1, 04/12/2026): guia de leitura + atalhos; não grava nada
+      const af = lista().find(x => x.id === S.ficha);
+      if (af && window.PR_FICHA_ATIVIDADE) {
+        const abas = (window.PR_AREA ? window.PR_AREA.abasDe(me) : []).map(t => t[0]);
+        const permite = k => k === 'editar' ? podeEd(af) : k === 'participacao' ? (podeEd(af) || ehCo(af)) : k === 'fotos' ? podeEd(af) : ['calendario', 'criar', 'planejar', 'quadros'].includes(k) ? abas.includes('comunicacao') : abas.includes(k);
+        window.PR_FICHA_ATIVIDADE.abrir(me, root, { db, irPara: H.irPara, permite, editar: id => { S.ficha = ''; S.edit = id; S.foto = null; S.banner = null; S.bannerM = null; S.msg = ''; S.erro = ''; draw(); window.scrollTo(0, 0); }, participacao: id => { S.ficha = ''; S.part = id; draw(); window.scrollTo(0, 0); }, fotos: id => { const x = lista().find(y => y.id === id); if (x && window.PR_EVENTO_FOTOS) window.PR_EVENTO_FOTOS.abrir(x); } }, af, () => { S.ficha = ''; draw(); window.scrollTo(0, 0); });
+        return;
+      }
+      S.ficha = '';
+    }
     if (S.part) { const at0 = lista().find(a => a.id === S.part); if (at0 && (podeEd(at0) || ehCo(at0)) && window.PR_PARTICIPACAO) { window.PR_PARTICIPACAO.painel(me, root, H, at0, () => { S.part = ''; draw(); }); return; } S.part = ''; }
     const ed = S.edit && S.edit !== 'novo' ? lista().find(a => a.id === S.edit) : null;
     const forma = !!S.edit && (S.edit === 'novo' || podeEd(ed));
@@ -189,7 +199,7 @@ function abrir(me, root, H) {
     </form>` : ''}
     <div class="rc-filtros"><div class="form-row"><label for="at-fil">Mostrar</label><select id="at-fil"><option value="">Todos os tipos</option>${Object.keys(CATS).map(k => `<option value="${k}"${S.cat === k ? ' selected' : ''}>${esc(CATS[k])}</option>`).join('')}</select></div></div>
     <h4>Atividades registradas (${itens.length})</h4>
-    ${itens.length ? `<table class="doc-table"><thead><tr><th>Título</th><th>Tipo</th><th>Data</th><th>Situação</th><th>Banner</th><th>Responsável</th><th></th></tr></thead><tbody>${itens.map(a => `<tr><td>${esc(a.titulo)}${a.origem === 'externa' ? ' <small>(externa)</small>' : ''}</td><td>${esc(CAT1[catDe(a.categoria)])}</td><td>${esc(fmtData(a.dataAtiv))}</td><td><span class="badge-status ${a.status === 'publicada' ? 'badge-disponivel' : 'badge-pend'}">${a.status === 'publicada' ? 'Publicada' : 'Rascunho'}</span></td><td>${a.destaque && imgOk(a.banner) ? 'No Início' : '-'}</td><td>${esc(a.respNome || a.por || '-')}</td>${!podeEd(a) && ehCo(a) ? `<td><button class="btn-visit" data-part="${esc(a.id)}"><i class="fas fa-hand-holding-heart"></i> Participação</button> <small>(co-responsável)</small></td>` : podeEd(a) ? `<td><button class="btn-visit" data-ed="${esc(a.id)}">Editar</button> <button class="btn-visit" data-part="${esc(a.id)}"><i class="fas fa-hand-holding-heart"></i> Participação</button> <button class="btn-visit" data-fotos="${esc(a.id)}"><i class="fas fa-camera"></i> Fotos do evento</button> <button class="btn-visit" data-pub="${esc(a.id)}">${a.status === 'publicada' ? 'Tirar do site' : 'Publicar'}</button> <button class="btn-visit" data-del="${esc(a.id)}" style="background:#a33">Excluir</button></td>` : '<td></td>'}</tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhuma atividade registrada ainda.</p>'}`;
+    ${itens.length ? `<table class="doc-table"><thead><tr><th>Título</th><th>Tipo</th><th>Data</th><th>Situação</th><th>Banner</th><th>Responsável</th><th>Percurso</th><th></th></tr></thead><tbody>${itens.map(a => `<tr><td>${esc(a.titulo)}${a.origem === 'externa' ? ' <small>(externa)</small>' : ''}</td><td>${esc(CAT1[catDe(a.categoria)])}</td><td>${esc(fmtData(a.dataAtiv))}</td><td><span class="badge-status ${a.status === 'publicada' ? 'badge-disponivel' : 'badge-pend'}">${a.status === 'publicada' ? 'Publicada' : 'Rascunho'}</span></td><td>${a.destaque && imgOk(a.banner) ? 'No Início' : '-'}</td><td>${esc(a.respNome || a.por || '-')}</td><td><button class="btn-visit" data-ficha="${esc(a.id)}"><i class="fas fa-route"></i> Ficha</button></td>${!podeEd(a) && ehCo(a) ? `<td><button class="btn-visit" data-part="${esc(a.id)}"><i class="fas fa-hand-holding-heart"></i> Participação</button> <small>(co-responsável)</small></td>` : podeEd(a) ? `<td><button class="btn-visit" data-ed="${esc(a.id)}">Editar</button> <button class="btn-visit" data-part="${esc(a.id)}"><i class="fas fa-hand-holding-heart"></i> Participação</button> <button class="btn-visit" data-fotos="${esc(a.id)}"><i class="fas fa-camera"></i> Fotos do evento</button> <button class="btn-visit" data-pub="${esc(a.id)}">${a.status === 'publicada' ? 'Tirar do site' : 'Publicar'}</button> <button class="btn-visit" data-del="${esc(a.id)}" style="background:#a33">Excluir</button></td>` : '<td></td>'}</tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhuma atividade registrada ainda.</p>'}`;
     const al = $('#at-almoco', root); if (al) al.onclick = async () => {
       if (lista().some(a => a.id === ALMOCO_ID)) return;
       const l = lista(); l.push(almocoModelo(me)); if (!db.set('atividades', l)) { S.msg = 'Não foi possível salvar a atividade.'; return draw(); }
@@ -235,6 +245,7 @@ function abrir(me, root, H) {
       };
     }
     root.querySelectorAll('[data-fotos]').forEach(b => b.onclick = () => { const a = lista().find(x => x.id === b.dataset.fotos); if (a && window.PR_EVENTO_FOTOS) window.PR_EVENTO_FOTOS.abrir(a); });
+    root.querySelectorAll('[data-ficha]').forEach(b => b.onclick = () => { S.ficha = b.dataset.ficha; S.msg = ''; draw(); window.scrollTo(0, 0); });
     root.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { S.part = b.dataset.part; S.msg = ''; draw(); window.scrollTo(0, 0); });
     root.querySelectorAll('[data-pub]').forEach(b => b.onclick = () => { const l = lista(), x = l.find(a => a.id === b.dataset.pub); if (!x || !podeEd(x)) return; x.status = x.status === 'publicada' ? 'rascunho' : 'publicada'; x.atualizadoEm = new Date().toISOString(); db.set('atividades', l); if (window.PR_EVENTO_FOTOS) window.PR_EVENTO_FOTOS.garantir(x); S.msg = x.status === 'publicada' ? 'Atividade publicada no site.' : 'Atividade retirada do site (voltou a rascunho).'; draw(); });
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const x = lista().find(a => a.id === b.dataset.del); if (x && podeEd(x) && confirm(`Excluir a atividade "${x.titulo}"?`)) { db.set('atividades', lista().filter(a => a.id !== x.id)); S.edit = ''; S.msg = 'Atividade excluída.'; draw(); } });

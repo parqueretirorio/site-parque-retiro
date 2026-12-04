@@ -1537,3 +1537,17 @@ body.visual-lateral #areas { display: none; }
 .ml-compacto .ml-rot, .ml-compacto .ml-sublista, .ml-compacto .ml-perfil .ml-quem { display: none; }
 .ml-compacto .ml-cab { flex-direction: column; }
 @media (max-width: 899px) { #menu-lateral, #lat-inicio, .ml-alternar { display: none !important; } }
+
+/* Ficha da atividade (04/12/2026) */
+.fa-tit small { color: #5d6b78; font-weight: 400; margin-left: 8px; }
+.fa-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.fa-card { background: #fff; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px; }
+.fa-card h5, .fa-passo h5 { margin: 0 0 6px; font-size: 1rem; }
+.fa-sel { display: inline-block; font-size: .78rem; font-weight: 700; border-radius: 10px; padding: 2px 10px; margin-bottom: 8px; }
+.fa-ok { background: #e3f4e5; color: #1e6b2a; }
+.fa-falta { background: #fdebd0; color: #7e5109; }
+.fa-bts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fa-lista { list-style: none; margin: 0 0 16px; padding: 0; }
+.fa-passo { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+.fa-n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--primary-color); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.fa-passo p { margin: 0; }
