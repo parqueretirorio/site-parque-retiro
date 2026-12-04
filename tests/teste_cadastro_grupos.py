@@ -15,6 +15,7 @@ async def aba(pg,t):
 async def db(pg,k,d=None): return await pg.evaluate("([k,d])=>PR_DADOS.db.get(k,d)",[k,d if d is not None else []])
 async def como(pg,email):
     await pg.evaluate("e=>sessionStorage.setItem('pr_sess',e)",email); await pg.goto(U+"area-restrita.html"); await pg.wait_for_selector('[data-tab]')
+async def ABRE(pg): await pg.evaluate("()=>document.querySelectorAll('details').forEach(d=>d.open=true)")
 async def grupos(pg): await aba(pg,'grupos'); await pg.wait_for_selector('#g-novo')
 async def main():
     async with async_playwright() as p:
@@ -87,18 +88,21 @@ async def main():
         ok(g['sigla']=='MPR' and g['criador']=='rita@teste.com' and sorted(g['membros'])==['beto@teste.com','rita@teste.com'],"grupo criado com sigla em maiúsculas, criador e convidado")
         bk=await db(pg,'grupos_bkp_MPR',None); ok(bk and bk['grupo']['sigla']=='MPR',"backup por sigla gravado (pr_grupos_bkp_MPR)")
         await pg.click('[data-ga="membros"]'); await pg.click('#g-volta') if False else None
-        await pg.click('#g-volta'); await pg.click('#g-novo'); await pg.fill('#g-n','Outro'); await pg.fill('#g-s','MPR'); await pg.click('#g-f button.btn-large')
+        await pg.click('#g-novo'); await pg.fill('#g-n','Outro'); await pg.fill('#g-s','MPR'); await pg.click('#g-f button.btn-large')
         ok('já existe' in (await pg.inner_text('#g-er')).lower(),"sigla repetida é recusada")
         await pg.fill('#g-s','CPR'); await pg.fill('#g-n','Construção Parque Retiro'); await pg.click('#g-f button.btn-large'); await pg.wait_for_selector('[data-ga="conversa"]')
         ok(len(await db(pg,'grupos'))==2,"qualquer pessoa cria um novo grupo quando precisar")
-        await pg.click('#g-volta'); await pg.click('[data-abre]:near(:text("Mestres do Parque Retiro"))') if False else None
-        await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.wait_for_selector('#m-f')
+        await pg.click('[data-abre]:near(:text("Mestres do Parque Retiro"))') if False else None
+        await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.wait_for_selector('#m-f')
 
         # ---------- 6. Conversa
         await pg.fill('#m-t','Bom dia, Mestres! Vamos definir a reunião.'); await pg.click('#m-f button'); await pg.wait_for_selector('text=Vamos definir a reunião')
+        await ABRE(pg)
         await pg.click('[data-ci]'); ok('Respondendo a' in await pg.inner_text('#m-f'),"botão Responder cita a mensagem")
         await pg.fill('#m-t','Combinado.'); await pg.click('#m-f button:not(#m-x)'); await pg.wait_for_selector('blockquote')
+        await ABRE(pg)
         await pg.click('[data-re]'); ok((await db(pg,'grupos_itens'))[0]['reacoes']['rita@teste.com']=='👍',"reação registrada")
+        await ABRE(pg)
         await pg.locator('[data-fx]').first.click(); ok('Fixadas' in await pg.inner_text('#g-c'),"criador fixa mensagem")
         await pg.click('[data-ga="enquetes"]')
 
@@ -120,7 +124,7 @@ async def main():
         ok('restam' not in (await pg.inner_text('#g-c')).lower() and 'encerra em' in await pg.inner_text('#g-c'),"sem contador na tela: só a data de encerramento da votação de 72 h")
         await pg.click('[data-vp][data-v="sim"]'); ok('Aprovo:</strong> 1' in await pg.inner_html('#g-c') or 'Aprovo: 1' in await pg.inner_text('#g-c'),"voto 'aprovo' contado")
         # Beto vota contra e Rita muda de ideia: 1 a favor x 1 contra = sem maioria -> cancelada
-        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.click('[data-ga="publicar"]')
+        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.click('[data-ga="publicar"]')
         await pg.click('[data-vp][data-v="nao"]'); ok('Não aprovo:</strong> 1' in await pg.inner_html('#g-c') or 'Não aprovo: 1' in await pg.inner_text('#g-c'),"outro membro vota contra")
         await pg.evaluate("()=>{const l=PR_DADOS.db.get('grupos_itens',[]);l.filter(i=>i.tipo==='pub').forEach(i=>i.prazo=new Date(Date.now()-1000).toISOString());PR_DADOS.db.set('grupos_itens',l)}")
         await pg.click('[data-ga="conversa"]'); await pg.click('[data-ga="publicar"]')
@@ -139,7 +143,7 @@ async def main():
         await pg.evaluate("()=>{const l=PR_DADOS.db.get('grupos_itens',[]);l.filter(i=>i.tipo==='pub'&&i.titulo==='Segunda proposta').forEach(i=>{i.votos['rita@teste.com']='nao'});PR_DADOS.db.set('grupos_itens',l)}")
 
         # ---------- 8b. Recursos no estilo WhatsApp Business (sem integração com o WhatsApp)
-        await como(pg,'rita@teste.com'); await grupos(pg); await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.click('[data-ga="publicar"]')
+        await como(pg,'rita@teste.com'); await grupos(pg); await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.click('[data-ga="publicar"]')
         ok(await pg.locator('summary:has-text("Avisar os membros")').count()>=1,"aviso da votação: texto pronto para e-mail e WhatsApp")
         await pg.locator('summary:has-text("Avisar os membros")').first.click()
         hr=await pg.locator('a:has-text("Avisar por e-mail")').first.get_attribute('href'); ok(hr.startswith('mailto:?bcc=') and 'beto%40teste.com' in hr and 'subject=' in hr,"e-mail abre com os membros em cópia oculta")
@@ -151,31 +155,37 @@ async def main():
         await pg.fill('#m-t','@Beto confira o anexo'); await pg.set_input_files('#m-a',{'name':'pauta.txt','mimeType':'text/plain','buffer':b'Pauta da reuniao'}); await pg.click('#m-f button:not(#m-x)'); await pg.wait_for_selector('a[download="pauta.txt"]')
         ok(await pg.locator('mark:has-text("@Beto")').count()==1,"menção @Beto destacada"); 
         await pg.set_input_files('#m-a',{'name':'grande.bin','mimeType':'application/octet-stream','buffer':b'x'*(160*1024)}); await pg.fill('#m-t','x'); await pg.click('#m-f button:not(#m-x)'); ok('150 KB' in await pg.inner_text('#m-er'),"anexo acima de 150 KB é recusado com orientação")
-        ult=pg.locator('.card:has([data-es])').last
-        await ult.locator('[data-es]').click(); await pg.locator('#f-s').check(); await pg.click('#f-f button'); ok(await pg.locator('.card:has([data-es])').count()==1,"favoritar e filtrar só favoritas")
-        await pg.locator('#f-s').uncheck(); await pg.click('#f-f button')
-        await pg.locator('.card:has-text("@Beto") [data-et]').select_option('Decisão'); await pg.select_option('#f-e','Decisão'); await pg.click('#f-f button'); ok(await pg.locator('.card:has([data-es])').count()==1,"etiqueta aplicada e filtro por etiqueta")
-        await pg.select_option('#f-e',''); await pg.fill('#f-b','Combinado'); await pg.click('#f-f button'); ok(await pg.locator('.card:has([data-es])').count()==1,"busca na conversa")
-        await pg.fill('#f-b',''); await pg.click('#f-f button')
+        await ABRE(pg)
+        ult=pg.locator('.rc-b:has([data-es])').last
+        await ult.locator('[data-es]').click(); await ABRE(pg); await pg.locator('#f-s').check(); await pg.click('#f-f button'); ok(await pg.locator('.rc-b:has([data-es])').count()==1,"favoritar e filtrar só favoritas")
+        await ABRE(pg); await pg.locator('#f-s').uncheck(); await pg.click('#f-f button')
+        await ABRE(pg)
+        await ABRE(pg)
+        await pg.locator('.rc-b:has-text(\"@Beto\") [data-et]').select_option('Decisão'); await ABRE(pg); await pg.select_option('#f-e','Decisão'); await pg.click('#f-f button'); ok(await pg.locator('.rc-b:has([data-es])').count()==1,"etiqueta aplicada e filtro por etiqueta")
+        await ABRE(pg)
+        await pg.select_option('#f-e',''); await pg.fill('#f-b','Combinado'); await pg.click('#f-f button'); ok(await pg.locator('.rc-b:has([data-es])').count()==1,"busca na conversa")
+        await ABRE(pg); await pg.fill('#f-b',''); await pg.click('#f-f button')
         PROMPT[0]='@Beto confira a pauta anexa'
-        await pg.locator('.card:has-text("@Beto") [data-ed]').click(); await pg.wait_for_selector('text=editada')
+        await ABRE(pg)
+        await pg.locator('.rc-b:has-text(\"@Beto\") [data-ed]').click(); await pg.wait_for_selector('text=editada')
         PROMPT[0]='Construção Parque Retiro'
-        await pg.locator('.card:has-text("@Beto") [data-en]').click(); await pg.wait_for_selector('text=Mensagem encaminhada')
+        await ABRE(pg)
+        await pg.locator('.rc-b:has-text(\"@Beto\") [data-en]').click(); await pg.wait_for_selector('text=Mensagem encaminhada')
         enc=[i for i in await db(pg,'grupos_itens') if i.get('encaminhada')]; ok(len(enc)==1 and enc[0]['de']=='Mestres do Parque Retiro' and enc[0]['anexo']['nome']=='pauta.txt',"mensagem encaminhada a outro grupo, com o anexo e a origem")
-        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.wait_for_selector('#m-f')
-        await como(pg,'rita@teste.com'); await grupos(pg); await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.wait_for_selector('#m-f')
+        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.wait_for_selector('#m-f')
+        await como(pg,'rita@teste.com'); await grupos(pg); await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.wait_for_selector('#m-f')
         ok('Visto por 1: Beto Membro' in await pg.inner_text('#g-c'),"confirmação de leitura: 'Visto por' mostra quem leu")
         await pg.click('[data-ga="ajustes"]'); await pg.check('#a-v'); await pg.click('#a-f button'); await pg.wait_for_selector('text=Ajustes salvos')
-        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.wait_for_selector('text=Grupo de avisos')
+        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.wait_for_selector('text=Roda de avisos')
         ok(await pg.locator('#m-f').count()==0 and await pg.locator('[data-ga="ajustes"]').count()==0,"grupo de avisos: membro comum não envia e não vê os Ajustes")
         await pg.click('[data-ga="membros"]'); ok('Resumo do grupo' in await pg.inner_text('#g-c') and 'sigla MPR' in await pg.inner_text('#g-c'),"resumo do grupo e sigla só na área de backup")
 
         # ---------- 9. Permissões e backup
         await como(pg,'fora@teste.com'); await grupos(pg)
         ok('Mestres do Parque Retiro' not in await pg.inner_text('#app'),"quem não é membro não vê o grupo na lista")
-        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.click('[data-ga="membros"]')
+        await como(pg,'beto@teste.com'); await grupos(pg); await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.click('[data-ga="membros"]')
         ok(await pg.locator('#b-dl').count()==0 and await pg.locator('#c-b').count()==0,"membro comum não baixa o backup nem convida")
-        await como(pg,'rita@teste.com'); await grupos(pg); await pg.locator('.card:has-text("Mestres do Parque Retiro") [data-abre]').click(); await pg.click('[data-ga="membros"]')
+        await como(pg,'rita@teste.com'); await grupos(pg); await pg.locator('.rc-item:has-text(\"Mestres do Parque Retiro\")').click(); await pg.click('[data-ga="membros"]')
         await pg.select_option('#c-s','carla@teste.com'); await pg.click('#c-b'); await pg.wait_for_selector('text=Convite feito')
         async with pg.expect_download() as dw: await pg.click('#b-dl')
         d=await dw.value; ok(d.suggested_filename.startswith('grupo-MPR-') and d.suggested_filename.endswith('.json'),f"backup baixado com a sigla no nome ({d.suggested_filename})")

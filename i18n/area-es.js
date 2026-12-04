@@ -954,6 +954,7 @@
 "Grava um novo registro com os dados preenchidos neste formulário. Os campos marcados com * são obrigatórios.": "Graba un nuevo registro con los datos completados en este formulario. Los campos marcados con * son obligatorios.",
 "Grupo *": "Grupo *",
 "Grupos de Discussão": "Grupos de discusión",
+"Rodas de Conversa": "Ruedas de conversación",
 "Grupos de voluntários que cuidam de cada área do Parque.": "Grupos de voluntarios que cuidan cada área del Parque.",
 "Grupos por tema para conversar, votar e aprovar publicações.": "Grupos por tema para conversar, votar y aprobar publicaciones.",
 "Grupos por tema para conversar, votar enquetes, confirmar presença e aprovar publicações. Qualquer Mestre pode criar um grupo; a entrada é por convite de quem criou.": "Grupos por tema para conversar, votar encuestas, confirmar asistencia y aprobar publicaciones. Cualquier Maestro puede crear un grupo; se entra por invitación de quien lo creó.",

@@ -1700,8 +1700,8 @@ window.PR_AJUDA_CONTEUDO = {
    "id": "grupos-discussao",
    "categoria": "comissoes",
    "ordem": 12,
-   "titulo": "Grupos de Discussão",
-   "resumo": "Grupos por tema para conversar, votar enquetes, confirmar presença e aprovar publicações, dentro da área restrita.",
+   "titulo": "Rodas de Conversa",
+   "resumo": "Rodas por tema para conversar (mensagens, respostas, reações, anexos), votar enquetes, confirmar presença e aprovar publicações, dentro da área restrita.",
    "publico": "equipe",
    "status": "publicado",
    "palavras": [
@@ -1712,12 +1712,12 @@ window.PR_AJUDA_CONTEUDO = {
     "votação",
     "convite"
    ],
-   "onde": "**Comissões Parque Retiro › Grupos de Discussão**.",
+   "onde": "**Comissões Parque Retiro › Rodas de Conversa** (antes chamada Grupos de Discussão).",
    "secoes": {
     "oQueE": "",
     "finalidade": "",
     "passos": [
-     "Clique em **Criar grupo**, dê um nome e convide os membros.",
+     "Clique em **Nova roda**, dê um nome e convide os membros. As suas rodas aparecem na lista à esquerda; no celular, a lista e a conversa abrem uma de cada vez.",
      "No grupo, escreva mensagens, responda, publique enquetes e pedidos de confirmação de presença.",
      "Textos para publicação podem ir **para votação**; os membros clicam em **Aprovo** ou **Não aprovo**.",
      "Uma publicação aprovada é publicada manualmente: **Copiar texto** e **Marcar como publicada**."
@@ -3846,7 +3846,7 @@ window.PR_AJUDA_CONTEUDO = {
    "reuniao-de-escola"
   ],
   "aba.grupos": [
-   "Grupos de Discussão",
+   "Rodas de Conversa",
    "Grupos por tema para conversar, votar e aprovar publicações.",
    "grupos-discussao"
   ],
