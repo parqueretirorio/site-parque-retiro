@@ -2400,6 +2400,55 @@ window.PR_AJUDA_CONTEUDO = {
    "atualizadoEm": "2026-11-02"
   },
   {
+   "id": "quadros-projetos",
+   "categoria": "comunicacao",
+   "ordem": 7,
+   "titulo": "Quadros de projetos e aprovação de peças",
+   "resumo": "Um quadro por projeto ou campanha: cada peça vira um cartão que anda de A fazer até Publicada, com aprovação registrada.",
+   "publico": "equipe",
+   "status": "publicado",
+   "palavras": [
+    "quadro",
+    "kanban",
+    "cartão",
+    "peças",
+    "aprovação",
+    "aprovar",
+    "campanha",
+    "projeto",
+    "cartaz",
+    "prazo"
+   ],
+   "onde": "**Comissões Parque Retiro › CONecta Comunicação › Planejar › Quadros de projetos** (administrador e Responsável pela Comunicação).",
+   "secoes": {
+    "oQueE": "Um quadro acompanha um projeto ou campanha (por exemplo, o Encontro Estacional de Verão). Cada peça ou tarefa, digital ou física, é um **cartão** com título, tipo, canal ou local, formato, responsável e prazo. O cartão anda pelas colunas **A fazer → Em produção → Em aprovação → Aprovada → Publicada**.",
+    "finalidade": "Saber, num só lugar, o que falta produzir, quem cuida de cada peça, o que está esperando aprovação e o que já foi publicado. A aprovação fica registrada: quem aprovou e quando.",
+    "passos": [
+     "Em **Quadros de projetos**, escreva o nome do quadro e escolha **Em branco** ou **Campanha de evento** (que já traz as peças e providências de um evento, sem responsável nem prazo). Clique em **Criar quadro**.",
+     "Abra o quadro. Use **+ Novo cartão** para acrescentar uma peça; use **Abrir** em um cartão para preencher responsável, prazo, formato e observações.",
+     "Mova o cartão: no computador, arraste-o para a coluna ao lado; no celular, use **Mover para…** no próprio cartão.",
+     "Quando a peça estiver pronta para revisão, mova-a para **Em aprovação**. Quem aprova clica em **Aprovar**; o cartão mostra \"Aprovado por … em …\".",
+     "Para pedir ajustes, abra o cartão e use **Devolver para produção**, escrevendo o motivo. Depois de aprovada e publicada, use **Marcar como publicada**.",
+     "Para tirar um cartão ou um quadro de vista sem perder nada, use **Arquivar**. Em **Mostrar arquivados** ele volta a aparecer."
+    ],
+    "exemplos": [
+     "O cartaz oficial fica em **A fazer**; a pessoa da arte assume e passa para **Em produção**; a coordenação revisa em **Em aprovação** e aprova; depois da impressão, o cartão vai para **Publicada**."
+    ],
+    "cuidados": [
+     "Ninguém chega a **Aprovada** sem passar por **Em aprovação**, nem a **Publicada** sem aprovação.",
+     "Devolver um cartão ou retirar uma aprovação exige um comentário, e o histórico guarda tudo.",
+     "O quadro organiza e lembra; **não publica sozinho** nas redes nem no site.",
+     "Datas e responsáveis são sempre preenchidos por quem organiza: o modelo não inventa nenhum."
+    ]
+   },
+   "imagens": [],
+   "relacionados": [
+    "painel-publicacoes",
+    "cadastros-comunicacao"
+   ],
+   "atualizadoEm": "2026-12-04"
+  },
+  {
    "id": "arquivos-indicadores-conectores",
    "categoria": "comunicacao",
    "ordem": 7,
@@ -4841,6 +4890,10 @@ window.PR_AJUDA_CONTEUDO = {
    "Tipos de publicação",
    "Formatos disponíveis: post, carrossel, reels, stories, banner do site etc."
   ],
+  "r.comunicacao.s.quadros": [
+   "Quadros de projetos",
+   "Um quadro por projeto ou campanha: cartões de peças e tarefas, de A fazer até Publicada, com aprovação registrada."
+  ],
   "r.comunicacao.s.fixas": [
    "Datas fixas anuais",
    "Datas que se repetem todos os anos e aparecem em todos os calendários."
@@ -6224,6 +6277,7 @@ window.PR_AJUDA_CONTEUDO = {
   "r.comunicacao.s.equipe": "equipe-convidados",
   "r.comunicacao.s.redes": "cadastros-comunicacao",
   "r.comunicacao.s.proj": "cadastros-comunicacao",
+  "r.comunicacao.s.quadros": "quadros-projetos",
   "r.comunicacao.s.tipos": "cadastros-comunicacao",
   "r.comunicacao.s.fixas": "cadastros-comunicacao",
   "r.comunicacao.s.arq": "arquivos-indicadores-conectores",

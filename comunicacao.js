@@ -69,7 +69,7 @@ const MEDIDAS_BASE = {
 // Checklist de materiais de cada ação (guardado na própria ação).
 const MATS = [['briefing', 'Briefing e ideia definidos'], ['texto', 'Texto e legenda aprovados'], ['arte', 'Arte ou vídeo pronto'], ['autorizacao', 'Autorização de uso de imagem confirmada (ou não se aplica)']];
 const ICONES = [['fab fa-instagram', 'Instagram'], ['fab fa-facebook', 'Facebook'], ['fab fa-youtube', 'YouTube'], ['fab fa-whatsapp', 'WhatsApp'], ['fab fa-tiktok', 'TikTok'], ['fab fa-telegram', 'Telegram'], ['fab fa-linkedin', 'LinkedIn'], ['fab fa-spotify', 'Spotify / podcast'], ['fas fa-envelope', 'E-mail / newsletter'], ['fas fa-globe', 'Site / blog'], ['fas fa-bullhorn', 'Outro']];
-const SUBS = [['cal', 'Calendário de Comunicação'], ['pub', 'Publicações'], ['gerar', 'Criar a partir do calendário'], ['redes', 'Redes sociais'], ['proj', 'Projetos e campanhas'], ['tipos', 'Tipos de publicação'], ['fixas', 'Datas fixas anuais'], ['site', 'Site'], ['emkt', 'Comunicados por e-mail'], ['brief', 'Briefing para o Claude']];
+const SUBS = [['cal', 'Calendário de Comunicação'], ['pub', 'Publicações'], ['gerar', 'Criar a partir do calendário'], ['redes', 'Redes sociais'], ['proj', 'Projetos e campanhas'], ['tipos', 'Tipos de publicação'], ['fixas', 'Datas fixas anuais'], ['quadros', 'Quadros de projetos'], ['site', 'Site'], ['emkt', 'Comunicados por e-mail'], ['brief', 'Briefing para o Claude']];
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const DIAS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 const pad = n => String(n).padStart(2, '0');
@@ -657,6 +657,7 @@ window.PR_COMUNICACAO = { STATUS, abrir(me, root, H) {
   R.emkt = el => { if (!window.PR_COM_EMKT) { el.innerHTML = '<p class="vazio">Não foi possível carregar os comunicados por e-mail (arquivo com-emailmkt.js).</p>'; return; } window.PR_COM_EMKT.abrir(el, { db, esc, uid, me }); };
   R.brief = el => { if (!window.PR_COM_BRIEFING) { el.innerHTML = '<p class="vazio">Não foi possível carregar o briefing (arquivo com-briefing.js).</p>'; return; } window.PR_COM_BRIEFING.abrir(el, { db, esc, $, uid, me, projs }); };
   R.drive = el => { if (!window.PR_COM_DRIVE) { el.innerHTML = '<p class="vazio">Não foi possível carregar os arquivos do Drive (arquivo com-drive.js).</p>'; return; } window.PR_COM_DRIVE.abrir(el, { esc, projs }); };
+  R.quadros = el => { if (!window.PR_KANBAN || !window.PR_APROVACOES || !window.PR_QUADRO_MODELOS) { el.innerHTML = '<p class="vazio">Não foi possível carregar os quadros de projetos (arquivos da pasta js).</p>'; return; } window.PR_KANBAN.abrir(el, { db, esc, uid, hoje, fmtData, me, podeEditar: gestor }); };
   R.fixas = el => D.gerirFixas(el, H, true, m => { msg = m; draw(); });
 
   /* ---------- Estrutura da aba ---------- */
@@ -664,7 +665,7 @@ window.PR_COMUNICACAO = { STATUS, abrir(me, root, H) {
   const SO_ADMIN = ['tipos', 'equipe', 'conect']; // etapa Ajustes: só administração (decisão de 30/11 e 02/12/2026)
   const subsAtuais = () => !gestor ? SUBS_COLAB : (CB ? SUBS.concat(SUBS_EXTRA) : SUBS).concat([['acomp', 'Painel de acompanhamento']]).filter(t => me.nivel === 'administrador' || !SO_ADMIN.includes(t[0]));
   // Etapas (Fase 1, 01/12/2026): as abas existentes continuam todas disponíveis, agora agrupadas por etapa do trabalho.
-  const ETAPAS = [['planejar', 'Planejar', 'fa-compass', ['cal', 'gerar', 'proj', 'fixas', 'brief']], ['criar', 'Criar', 'fa-pen-fancy', ['pub', 'site', 'arq', 'drive']], ['divulgar', 'Divulgação', 'fa-bullhorn', ['redes', 'emkt']], ['acompanhar', 'Publicar e acompanhar', 'fa-chart-line', ['acomp', 'ind']], ['ajustes', 'Ajustes', 'fa-sliders-h', ['tipos', 'equipe', 'conect']]];
+  const ETAPAS = [['planejar', 'Planejar', 'fa-compass', ['cal', 'gerar', 'proj', 'quadros', 'fixas', 'brief']], ['criar', 'Criar', 'fa-pen-fancy', ['pub', 'site', 'arq', 'drive']], ['divulgar', 'Divulgação', 'fa-bullhorn', ['redes', 'emkt']], ['acompanhar', 'Publicar e acompanhar', 'fa-chart-line', ['acomp', 'ind']], ['ajustes', 'Ajustes', 'fa-sliders-h', ['tipos', 'equipe', 'conect']]];
   R.acomp = el => {
     const l = posts(), hj = hoje(), n = f => l.filter(f).length;
     const k = [['Publicações planejadas', n(p => p.status !== 'Publicada'), '#2a7ab5'], ['Atrasadas ou para hoje', devidas(), '#a31d21'], ['Aguardando aprovação', n(p => p.status === 'Aguardando aprovação'), '#6a3d9a'], ['Agendadas', n(p => p.status === 'Agendada'), '#827717'], ['Publicadas', n(p => p.status === 'Publicada'), '#00838f']];

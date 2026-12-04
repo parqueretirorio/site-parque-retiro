@@ -1,80 +1,63 @@
 /**
- * fase-c-aprovacoes.js — CONecta Retiro v1.6.5
- * Módulo: Aprovações Estruturadas (Fase C)
- * Status: ESQUELETO — Fase C, não antes de concluir todos os blocos da Fase B
+ * fase-c-aprovacoes.js — CONecta Retiro (04/12/2026)
+ * Aprovação dos cartões dos Quadros de projetos (CONecta Comunicação › Planejar › Quadros de projetos).
  *
- * Por que é Fase C:
- *   - Requer que os módulos de pessoas e e-mail estejam em produção e validados
- *   - Os fluxos de aprovação precisam ser mapeados com a coordenação antes de codificar
- *   - Risco de bloquear operações reais se implementado antes da equipe estar treinada
- *   - Depende do Kanban (fase-c-kanban.js) para visualização do fluxo
+ * Versão enxuta da Fase C: aprovação por cartão, com registro de quem decidiu, quando e com qual comentário.
+ * (Fluxos em sequência/paralelo e aprovação por e-mail continuam como ideia futura; ver registros do projeto.)
  *
- * O que este módulo fará:
- *   1. Criar solicitações de aprovação (ex: compra, evento, comunicado)
- *   2. Notificar aprovadores por e-mail com link direto para a decisão
- *   3. Registrar histórico completo: quem aprovou/rejeitou, quando, com qual comentário
- *   4. Suportar aprovação em sequência (A aprova → notifica B) ou paralela (A e B ao mesmo tempo)
- *   5. Cancelar ou redirecionar uma solicitação
- *   6. Exibir painel de solicitações pendentes para aprovadores
- *
- * Tipos de aprovação previstos:
- *   - Compras e gastos (vinculado ao módulo financeiro)
- *   - Publicação de comunicados (vinculado a com-emailmkt.js)
- *   - Acesso de novos colaboradores (vinculado a com-pessoas.js)
- *   - Realização de eventos fora do calendário padrão
- *
- * Migrações necessárias (Fase C):
- *   - 0031_aprovacoes.sql (numeração reservada para Fase C):
- *     - tabela aprovacoes_fluxos (id, nome, tipo, etapas jsonb, ativo)
- *     - tabela aprovacoes_solicitacoes (id, fluxo_id, dados jsonb, estado, criado_por, criadoEm)
- *     - tabela aprovacoes_etapas (id, solicitacao_id, aprovador_id, decisao, comentario, decididoEm)
- *     - Edge Function: enviar e-mail com link de aprovação autenticado (token de uso único)
- *
- * Para ativar: mapear fluxos com coordenação, implementar Kanban primeiro, testar exaustivamente
+ * Regras (funções puras, testadas sem tela):
+ *  1. Só se chega a "Aprovada" vindo de "Em aprovação" (nada pula a revisão).
+ *  2. Só se chega a "Publicada" vindo de "Aprovada" (com aprovação registrada).
+ *  3. Devolver (Em aprovação → Em produção) exige comentário.
+ *  4. Tirar um cartão de "Aprovada"/"Publicada" para trás ("retirar aprovação") exige comentário e apaga a aprovação vigente;
+ *     o histórico continua guardando tudo.
+ *  5. Todo movimento grava uma linha no histórico: quem, quando (ISO), de, para, comentário.
+ * Os ids das colunas são fixos: a_fazer, producao, aprovacao, aprovada, publicada.
  */
-
 window.PR_APROVACOES = (() => {
-  // TODO: implementar na Fase C
+  const ORDEM = ['a_fazer', 'producao', 'aprovacao', 'aprovada', 'publicada'];
+  const idx = c => ORDEM.indexOf(c);
 
-  const ESTADOS = {
-    PENDENTE:  'pendente',
-    APROVADO:  'aprovado',
-    REJEITADO: 'rejeitado',
-    CANCELADO: 'cancelado',
-  };
-
-  async function criarSolicitacao(fluxoId, dados) {
-    console.warn('[PR_APROVACOES] criarSolicitacao() — Fase C, ainda não implementado');
+  // Diz se o cartão pode ir para a coluna `destino`. Devolve { ok, erro, exigeComentario, acao }.
+  function validar(cartao, destino) {
+    const de = cartao.coluna;
+    if (idx(destino) < 0) return { ok: false, erro: 'Coluna desconhecida.' };
+    if (de === destino) return { ok: false, erro: 'O cartão já está nesta coluna.' };
+    if (destino === 'aprovada') {
+      if (de !== 'aprovacao') return { ok: false, erro: 'Só se aprova o que está em "Em aprovação". Envie o cartão para aprovação primeiro.' };
+      return { ok: true, acao: 'aprovou' };
+    }
+    if (destino === 'publicada') {
+      if (de !== 'aprovada' || !cartao.aprovacao) return { ok: false, erro: 'Só se publica o que já foi aprovado.' };
+      return { ok: true, acao: 'publicou' };
+    }
+    if (de === 'aprovada' || de === 'publicada') return { ok: true, acao: 'retirou aprovação', exigeComentario: true };
+    if (de === 'aprovacao' && destino === 'producao') return { ok: true, acao: 'devolveu', exigeComentario: true };
+    return { ok: true, acao: 'moveu' };
   }
 
-  async function decidir(etapaId, decisao, comentario) {
-    // decisao: 'aprovado' | 'rejeitado'
-    console.warn('[PR_APROVACOES] decidir() — Fase C, ainda não implementado');
+  // Aplica o movimento e devolve um cartão NOVO (o original não é alterado). Lança Error com a mensagem em caso de violação de regra.
+  function mover(cartao, destino, por, em, comentario) {
+    const v = validar(cartao, destino);
+    if (!v.ok) throw new Error(v.erro);
+    const coment = String(comentario || '').trim();
+    if (v.exigeComentario && !coment) throw new Error('Escreva um comentário para ' + (v.acao === 'devolveu' ? 'devolver o cartão' : 'retirar a aprovação') + '.');
+    const novo = { ...cartao, coluna: destino, hist: (cartao.hist || []).concat([{ em, por, acao: v.acao, de: cartao.coluna, para: destino, coment }]) };
+    if (destino === 'aprovada') novo.aprovacao = { por, em, coment };
+    else if (destino !== 'publicada') novo.aprovacao = null;
+    return novo;
   }
 
-  async function buscarPendentes(aprovadorId) {
-    console.warn('[PR_APROVACOES] buscarPendentes() — Fase C, ainda não implementado');
-    return [];
+  const aprovar = (cartao, por, em, comentario) => mover(cartao, 'aprovada', por, em, comentario);
+  const devolver = (cartao, por, em, comentario) => mover(cartao, 'producao', por, em, comentario);
+
+  // Destinos que a tela oferece direto, sem comentário. Aprovar, devolver e retirar aprovação têm botão próprio.
+  function destinosRapidos(cartao) {
+    return ORDEM.filter(c => { const v = validar(cartao, c); return v.ok && !v.exigeComentario && c !== 'aprovada'; });
   }
 
-  async function buscarHistorico(filtros = {}) {
-    console.warn('[PR_APROVACOES] buscarHistorico() — Fase C, ainda não implementado');
-    return [];
-  }
+  // Cartões à espera de decisão (coluna "Em aprovação"), ignorando arquivados.
+  const pendentes = cartoes => (cartoes || []).filter(c => c.coluna === 'aprovacao' && !c.arquivado);
 
-  async function cancelar(solicitacaoId, motivo) {
-    console.warn('[PR_APROVACOES] cancelar() — Fase C, ainda não implementado');
-  }
-
-  async function renderPainel(container) {
-    // TODO: renderizar fila de pendências + histórico
-    console.warn('[PR_APROVACOES] renderPainel() — Fase C, ainda não implementado');
-    container.innerHTML = '<p class="aviso">Aprovações disponíveis na Fase C.</p>';
-  }
-
-  async function iniciar(db) {
-    console.warn('[PR_APROVACOES] iniciar() — Fase C, ainda não implementado');
-  }
-
-  return { ESTADOS, criarSolicitacao, decidir, buscarPendentes, buscarHistorico, cancelar, renderPainel, iniciar };
+  return { ORDEM, validar, mover, aprovar, devolver, destinosRapidos, pendentes };
 })();
