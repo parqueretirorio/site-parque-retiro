@@ -3,7 +3,7 @@
 // Como funciona (sem mexer nas regras de hoje):
 //  - O menu é montado a partir das MESMAS ferramentas e permissões que o visual antigo (area.js › abasDe). Quem não pode abrir uma
 //    ferramenta não a vê; a permissão de verdade continua nas regras do site e do servidor. Esconder item na tela não protege dados.
-//  - É opcional e lembrado neste navegador (localStorage 'pr_visual_menu': 'lateral' ou 'caixas'). O visual antigo (caixas) continua
+//  - É opcional e lembrado neste navegador (localStorage 'pr_visual_menu': 'lateral' ou 'caixas'; sem escolha = lateral, padrão desde 04/12/2026). O visual antigo (caixas) continua
 //    existindo por baixo; o botão do topo alterna entre os dois. Em telas estreitas (< 900 px) vale sempre o visual antigo.
 //  - Itens: áreas (Comissões Parque Retiro, Administração) > ferramentas > grupos (Elementos, Ajude o Parque) e, na CONecta
 //    Comunicação, as etapas e abas (Planejar, Criar, Divulgação...). Clicar numa aba da Comunicação abre a ferramenta já nela.
@@ -26,7 +26,7 @@ const PLANEJAMENTO = [
 ];
 
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const preferencia = () => { try { return localStorage.getItem(CHAVE) === 'lateral'; } catch (e) { return false; } };
+const preferencia = () => { try { return localStorage.getItem(CHAVE) !== 'caixas'; } catch (e) { return true; } }; // padrão (decisão de 04/12/2026): menu lateral; 'caixas' = visual antigo
 const guarda = v => { try { localStorage.setItem(CHAVE, v ? 'lateral' : 'caixas'); } catch (e) { /* ignora */ } };
 
 // Árvore do menu (função pura, testada sem tela). Entrada: tabs de abasDe(me) e as definições de áreas e grupos de area.js.

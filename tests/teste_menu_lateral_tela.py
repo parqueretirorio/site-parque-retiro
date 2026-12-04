@@ -1,6 +1,7 @@
 # Menu lateral na tela (04/12/2026): padrão continua o visual antigo; alternar; navegar; Comunicação > Quadros; Em planejamento; celular.
 # Rodar da pasta do site: python3 tests/teste_menu_lateral_tela.py
 import asyncio, subprocess, time, os, sys
+os.environ['PR_MENU_PADRAO'] = '1'  # este teste verifica o padrão novo (menu lateral)
 from playwright.async_api import async_playwright
 SITE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8885
 srv = subprocess.Popen(["python3", "-m", "http.server", str(PORT), "-d", SITE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
@@ -17,9 +18,7 @@ async def main():
         await pg.goto(B + "/login.html"); await pg.click('[data-m="cadastro"]')
         await pg.fill('#n', 'Admin Teste'); await pg.fill('#e', 'a@t.com'); await pg.fill('#s', 'senha12345'); await pg.fill('#s2', 'senha12345'); await pg.fill('#w', '21999990000'); await pg.check('#cc-lgpd-ok'); await pg.click('#f button.btn-large')
         await pg.wait_for_url("**/area-restrita.html"); await pg.wait_for_selector('#ml-alternar')
-        ok(await pg.evaluate("document.getElementById('menu-lateral').hidden") and await pg.evaluate("getComputedStyle(document.getElementById('areas')).display") != 'none', "padrão: visual antigo (menu lateral escondido)")
-        await pg.click('#ml-alternar')
-        ok(await pg.evaluate("document.body.classList.contains('visual-lateral') && !document.getElementById('menu-lateral').hidden"), "alternar liga o menu lateral")
+        ok(await pg.evaluate("document.body.classList.contains('visual-lateral') && !document.getElementById('menu-lateral').hidden"), "padrão: menu lateral (computador)")
         ok(await pg.evaluate("getComputedStyle(document.getElementById('areas')).display") == 'none', "caixas antigas escondidas")
         ok(await pg.locator('#lat-inicio').is_visible(), "tela de Início do menu lateral")
         # Comunicação > etapa Planejar > Quadros
@@ -42,13 +41,15 @@ async def main():
         await pg.click('#ml-recolher')
         # lembra a escolha
         await pg.reload(); await pg.wait_for_selector('#ml-alternar')
-        ok(await pg.evaluate("document.body.classList.contains('visual-lateral')"), "escolha lembrada após recarregar")
+        ok(await pg.evaluate("document.body.classList.contains('visual-lateral')"), "menu lateral continua após recarregar")
         # voltar ao antigo
         await pg.click('#ml-alternar')
         ok(await pg.evaluate("!document.body.classList.contains('visual-lateral') && document.getElementById('menu-lateral').hidden"), "voltar ao menu antigo")
+        await pg.reload(); await pg.wait_for_selector('#ml-alternar')
+        ok(await pg.evaluate("!document.body.classList.contains('visual-lateral')"), "escolha do menu antigo lembrada após recarregar")
         ok(await pg.locator('#areas .tab-btn').count() > 5, "caixas antigas continuam completas")
         # celular: sempre o antigo
-        await pg.click('#ml-alternar'); await pg.set_viewport_size({'width': 390, 'height': 800})
+        await pg.click('#ml-alternar'); await pg.set_viewport_size({'width': 390, 'height': 800}); await pg.wait_for_timeout(300)
         ok(await pg.evaluate("!document.body.classList.contains('visual-lateral') && getComputedStyle(document.getElementById('menu-lateral')).display==='none'"), "celular: menu lateral nunca aparece")
         ok(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "celular sem rolagem lateral")
         ok(not errs, f"sem erros de JavaScript {errs[:2]}")
