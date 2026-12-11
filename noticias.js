@@ -21,6 +21,34 @@
   };
   var param = function () { var m = location.search.match(/[?&]n=([0-9a-z-]+)/i); return m ? m[1] : ''; };
 
+
+  // ---- Compartilhar (título + resumo + "Continue lendo" com o endereço da prévia n/AAAA-MM-DD.html)
+  var TXT = {
+    pt: { bt: 'Compartilhar', wa: 'WhatsApp', em: 'E-mail', cp: 'Copiar texto e link', ok: 'Copiado!', cont: 'Continue lendo:', tit: 'Compartilhar esta notícia' },
+    es: { bt: 'Compartir', wa: 'WhatsApp', em: 'Correo', cp: 'Copiar texto y enlace', ok: '¡Copiado!', cont: 'Sigue leyendo:', tit: 'Compartir esta noticia' }
+  };
+  var linkCompartilhar = function (n) { return 'https://parqueretiro.org.br/n/' + encodeURIComponent(n.id) + '.html?o=compartilhar'; };
+  var msgCompartilhar = function (n) { var tx = texto(n), T = TXT[tx.l]; return tx.t.titulo + '\n\n' + tx.t.lide + '\n\n' + T.cont + ' ' + linkCompartilhar(n); };
+  function blocoCompartilhar(n) {
+    var T = TXT[idioma()], m = msgCompartilhar(n), tem = !!(navigator.share);
+    return '<div class="nc-comp" data-id="' + esc(n.id) + '"><p class="nc-comp-t"><i class="fas fa-share-alt" aria-hidden="true"></i> ' + esc(T.tit) + '</p>' +
+      '<div class="nc-comp-bt">' +
+      (tem ? '<button type="button" class="nc-comp-b" data-a="nativo"><i class="fas fa-share-alt" aria-hidden="true"></i> ' + esc(T.bt) + '</button>' : '') +
+      '<a class="nc-comp-b" data-a="wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(m) + '"><i class="fab fa-whatsapp" aria-hidden="true"></i> ' + esc(T.wa) + '</a>' +
+      '<a class="nc-comp-b" data-a="em" href="mailto:?subject=' + encodeURIComponent(texto(n).t.titulo) + '&body=' + encodeURIComponent(m) + '"><i class="far fa-envelope" aria-hidden="true"></i> ' + esc(T.em) + '</a>' +
+      '<button type="button" class="nc-comp-b" data-a="copiar"><i class="far fa-copy" aria-hidden="true"></i> ' + esc(T.cp) + '</button></div>' +
+      '<p class="nc-comp-ok" role="status" aria-live="polite"></p></div>';
+  }
+  function ligaCompartilhar(raiz, n) {
+    var nat = raiz.querySelector('[data-a="nativo"]'), cp = raiz.querySelector('[data-a="copiar"]'), ok = raiz.querySelector('.nc-comp-ok');
+    if (nat) nat.onclick = function () { try { navigator.share({ title: texto(n).t.titulo, text: texto(n).t.lide, url: linkCompartilhar(n) }).catch(function () { }); } catch (e) { } };
+    if (cp) cp.onclick = function () {
+      var m = msgCompartilhar(n), fim = function () { ok.textContent = TXT[idioma()].ok; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(m).then(fim, function () { window.prompt('', m); });
+      else window.prompt('', m);
+    };
+  }
+
   // ---- Página CONecta Retiro
   var art = document.getElementById('nc-artigo'), ant = document.getElementById('nc-anteriores');
   function paginaConecta(abrir) {
@@ -34,7 +62,9 @@
       '<p class="nc-lide">' + esc(tx.t.lide) + '</p>' +
       '<div class="nc-corpo" id="completa"' + (aberto ? '' : ' hidden') + '>' + corpo(tx.t.corpo) + '</div></div>' +
       '<p><button type="button" class="btn-visit btn-large" id="nc-ler" aria-controls="completa" aria-expanded="' + aberto + '">' +
-      (aberto ? '<i class="fas fa-chevron-up" aria-hidden="true"></i> Recolher a notícia' : '<i class="fas fa-book-open" aria-hidden="true"></i> Ler a notícia completa') + '</button></p>';
+      (aberto ? '<i class="fas fa-chevron-up" aria-hidden="true"></i> Recolher a notícia' : '<i class="fas fa-book-open" aria-hidden="true"></i> Ler a notícia completa') + '</button></p>' +
+      blocoCompartilhar(n);
+    ligaCompartilhar(art.querySelector('.nc-comp'), n);
     document.getElementById('nc-ler').onclick = function () { paginaConecta(!aberto); if (!aberto) document.getElementById('completa').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     var outras = lista.filter(function (x) { return x !== n; });
     ant.innerHTML = '<h2><i class="fas fa-history" aria-hidden="true"></i> Alterações anteriores</h2>' +
@@ -51,7 +81,8 @@
     var n = lista[0], tx = texto(n);
     dest.innerHTML = '<p class="nc-data"><i class="far fa-calendar" aria-hidden="true"></i> ' + dataFmt(n.data) + '</p>' +
       '<div lang="' + tx.l + '" translate="no" class="notranslate"><h3 class="nc-titulo">' + esc(tx.t.titulo) + '</h3><p class="nc-lide">' + esc(tx.t.lide) + '</p></div>' +
-      '<p><a class="btn-visit btn-large" href="noticias-conecta.html?n=' + encodeURIComponent(n.id) + '#completa"><i class="fas fa-book-open" aria-hidden="true"></i> Ler a notícia completa</a></p>';
+      '<p><a class="btn-visit btn-large" href="noticias-conecta.html?n=' + encodeURIComponent(n.id) + '#completa"><i class="fas fa-book-open" aria-hidden="true"></i> Ler a notícia completa</a></p>' + blocoCompartilhar(n);
+    ligaCompartilhar(dest.querySelector('.nc-comp'), n);
   }
 
   function monta() { if (art && ant) paginaConecta(); if (dest) destaque(); }

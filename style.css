@@ -1623,3 +1623,11 @@ body.visual-lateral #areas { display: none; }
   .rc-b { max-width: 88%; }
   .rc-msgs { max-height: 58vh; }
 }
+
+/* Compartilhar notícia */
+.nc-comp { margin: 22px 0 6px; padding: 14px 16px; border: 1px solid #ecd9c6; border-radius: 12px; background: #fffaf3; }
+.nc-comp-t { margin: 0 0 10px; font-weight: 600; color: #2b2b2b; }
+.nc-comp-bt { display: flex; flex-wrap: wrap; gap: 8px; }
+.nc-comp-b { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 10px; border: 2px solid #E55B0A; background: #fff; color: #E55B0A; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; min-height: 44px; }
+.nc-comp-b:hover, .nc-comp-b:focus-visible { background: #E55B0A; color: #fff; }
+.nc-comp-ok { margin: 8px 0 0; min-height: 1.2em; color: #2e7d32; font-weight: 600; }

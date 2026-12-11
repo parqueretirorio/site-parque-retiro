@@ -1,6 +1,7 @@
 // Notícias do CONecta Retiro (página noticias-conecta.html e destaque em noticias.html).
 // Para publicar a notícia da semana: acrescente um item NO INÍCIO da lista, com a data (AAAA-MM-DD),
 // o texto em português (pt) e em espanhol (es). A anterior passa sozinha para "Alterações anteriores".
+// DEPOIS de acrescentar a notícia, rode:  node tools/gerar-paginas-noticias.js  (cria n/AAAA-MM-DD.html, a prévia do link compartilhado) e publique também a pasta n/.
 // corpo: blocos { h: 'subtítulo' } ou { p: 'parágrafo' } ou { li: ['item', ...] }. Pode usar <strong> e <a href="...">.
 window.PR_NOTICIAS_CONECTA = [
   {
