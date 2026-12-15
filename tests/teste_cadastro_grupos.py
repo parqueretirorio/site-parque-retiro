@@ -1,6 +1,12 @@
 # Teste: cadastro mínimo (nome completo, WhatsApp, e-mail) + autorização LGPD, menus Blog e Silo (site aberto) e Grupos de Discussão
 # (criar grupo com sigla, convite, conversa, enquete, presença, publicação com votação de 72 h e backup por sigla). Dados fictícios, no navegador.
 # Rodar a partir da pasta do site:  python3 tests/teste_cadastro_grupos.py
+# >>> 15/12/2026: as Rodas de Conversa foram DESCONTINUADAS (saíram do menu; código e dados ficam guardados). Este teste cobria a
+# ferramenta pelo menu e não tem mais como rodar. Para reativar um dia: devolver a entrada 'grupos' em area.js. Parte do cadastro
+# mínimo/LGPD continua coberta por outros testes.
+import sys
+if not __import__('os').environ.get('RODAS_REATIVADAS'):
+    print('PULADO: Rodas de Conversa descontinuadas (use o ZAP)'); sys.exit(0)
 import asyncio, subprocess, time, os, json, datetime
 from playwright.async_api import async_playwright
 SITE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

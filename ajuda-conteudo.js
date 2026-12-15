@@ -1700,8 +1700,8 @@ window.PR_AJUDA_CONTEUDO = {
    "id": "grupos-discussao",
    "categoria": "comissoes",
    "ordem": 12,
-   "titulo": "Rodas de Conversa",
-   "resumo": "Rodas por tema para conversar (mensagens, respostas, reações, anexos), votar enquetes, confirmar presença e aprovar publicações, dentro da área restrita.",
+   "titulo": "Rodas de Conversa (descontinuadas: use o ZAP)",
+   "resumo": "DESCONTINUADAS em 15/12/2026: tudo o que as Rodas faziam agora está no ZAP (conversa, enquete, confirmação de presença, @menção). Texto antigo: rodas por tema para conversar (mensagens, respostas, reações, anexos), votar enquetes, confirmar presença e aprovar publicações, dentro da área restrita.",
    "publico": "equipe",
    "status": "publicado",
    "palavras": [
