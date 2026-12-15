@@ -3,7 +3,8 @@
 //  - só os membros leem e escrevem (a regra está no banco, não só na tela);
 //  - entrada por link de convite: o link passa pelo cadastro/login e, depois de aprovado, abre direto na conversa;
 //  - responder com citação, reações, apagar, "não lidas" e atualização automática a cada poucos segundos.
-// Limites desta versão: sem anexos, sem aviso no celular (push) e sem áudio. Não é criptografia ponta a ponta.
+// Avisos no celular (v1.7.1): Web Push pelo Supabase (migração 0034 + função push-conversas); o aviso não leva o texto.
+// Limites desta versão: sem anexos e sem áudio. Não é criptografia ponta a ponta.
 (function () {
 const REACOES = ['👍', '❤️', '🙏', '👏'];
 const POLL_MSG = 4000, POLL_LISTA = 20000, CHAVE_CONVITE = 'pr_convite_pend';
@@ -44,21 +45,83 @@ window.PR_CONVERSAS = {
 
     // ---------- estrutura fixa ----------
     // No app (modo-app) a conversa ocupa a tela toda, como um aplicativo de mensagens: barra do app em cima, campo de escrever embaixo.
+    // No navegador do celular (tela estreita) é igual: a conversa ocupa a altura da tela e o campo de escrever fica na base.
     const noApp = document.body.classList.contains('modo-app');
-    if (noApp) document.body.classList.add('tela-chat');
-    root.innerHTML = '<div class="rc' + (noApp ? ' rc-cheio' : '') + '" id="cv-rc"><aside class="rc-esq" id="cv-esq" aria-label="Suas conversas"></aside><section class="rc-dir" id="cv-dir"></section></div>';
+    const estreito = !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
+    const cheio = noApp || estreito;
+    if (cheio) document.body.classList.add('tela-chat');
+    root.innerHTML = '<div class="rc' + (cheio ? ' rc-cheio' : '') + '" id="cv-rc"><aside class="rc-esq" id="cv-esq" aria-label="Suas conversas"></aside><section class="rc-dir" id="cv-dir"></section></div>';
     const $ = s => root.querySelector(s);
-    const ajustaAltura = () => { const r = $('#cv-rc'); if (!r || !noApp) return; r.style.height = Math.max(320, window.innerHeight - (r.getBoundingClientRect().top + window.scrollY)) + 'px'; };
-    if (noApp) { ajustaAltura(); window.addEventListener('resize', ajustaAltura); window.addEventListener('orientationchange', ajustaAltura); }
+    const solta = () => { if (!noApp) document.body.classList.remove('tela-chat'); window.removeEventListener('resize', ajustaAltura); window.removeEventListener('orientationchange', ajustaAltura); };
+    function ajustaAltura(rola) {
+      const r = $('#cv-rc'); if (!r || !cheio) return;
+      if (!root.isConnected) { solta(); return; }
+      if (noApp) r.style.height = Math.max(320, window.innerHeight - (r.getBoundingClientRect().top + window.scrollY)) + 'px';
+      else { r.style.height = Math.max(320, window.innerHeight) + 'px'; if (rola === true) window.scrollTo(0, r.getBoundingClientRect().top + window.scrollY); }
+    }
+    if (cheio) { ajustaAltura(true); window.addEventListener('resize', ajustaAltura); window.addEventListener('orientationchange', ajustaAltura); }
+
+
+    // ---------- avisos no celular (Web Push; migração 0034 + função de servidor push-conversas) ----------
+    // O aviso diz só "Nova mensagem" e o nome da conversa. Cada aparelho liga o seu; o navegador pede a permissão.
+    let pushEst = 'checando', pushMsg = '';
+    const pushSuporte = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const b64Bytes = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+    async function pushReg(criar) {
+      let r = await navigator.serviceWorker.getRegistration('/app/');
+      if (!r && criar) r = await navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' });
+      if (r && !r.active) await new Promise(ok => { const w = r.installing || r.waiting; if (!w) return setTimeout(ok, 1500); w.addEventListener('statechange', () => { if (w.state === 'activated') ok(); }); setTimeout(ok, 6000); });
+      return r;
+    }
+    function desenhaPush() {
+      const el = root.querySelector('#cv-push'); if (!el) return;
+      const txt = { sem: 'Avisos no celular indisponíveis neste navegador. No iPhone, instale o app na Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá.', negado: 'Os avisos estão bloqueados neste aparelho. Libere as notificações nas configurações do navegador ou do app.' };
+      el.innerHTML = (pushEst === 'desligado' ? '<button type="button" class="btn-visit" id="cv-push-on"><i class="fas fa-bell" aria-hidden="true"></i> Ativar avisos neste aparelho</button>'
+        : pushEst === 'ligado' ? '<small><i class="fas fa-bell" aria-hidden="true"></i> Avisos ligados neste aparelho. <button type="button" class="btn-link" id="cv-push-off">Desligar</button></small>'
+        : txt[pushEst] ? '<small>' + esc(txt[pushEst]) + '</small>' : '') + (pushMsg ? '<small role="status"> ' + esc(pushMsg) + '</small>' : '');
+      const on = el.querySelector('#cv-push-on'), off = el.querySelector('#cv-push-off');
+      if (on) on.onclick = pushLiga; if (off) off.onclick = pushDesliga;
+    }
+    async function pushAtualiza() {
+      if (!pushSuporte()) pushEst = 'sem';
+      else if (Notification.permission === 'denied') pushEst = 'negado';
+      else { try { const r = await pushReg(false); const s = r && await r.pushManager.getSubscription(); pushEst = s && Notification.permission === 'granted' ? 'ligado' : 'desligado'; } catch (e) { pushEst = 'desligado'; } }
+      desenhaPush();
+    }
+    async function pushLiga() {
+      pushMsg = '';
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') { pushEst = perm === 'denied' ? 'negado' : 'desligado'; return desenhaPush(); }
+        const ch = await chama('push_chave');
+        if (!ch.ok || !ch.d) { pushMsg = ch.ok ? 'Os avisos ainda não foram preparados no servidor. Fale com o administrador.' : ch.erro; return desenhaPush(); }
+        const r = await pushReg(true); if (!r) throw new Error('sem registro');
+        const chave = b64Bytes(ch.d);
+        let s = await r.pushManager.getSubscription();
+        if (s) { const a = s.options && s.options.applicationServerKey ? new Uint8Array(s.options.applicationServerKey) : null; if (!a || a.length !== chave.length || a.some((v, i) => v !== chave[i])) { await s.unsubscribe(); s = null; } }
+        if (!s) s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+        const j = s.toJSON();
+        const rg = await chama('push_registrar', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_agente: String(navigator.userAgent || '').slice(0, 200) });
+        if (!rg.ok) { pushMsg = rg.erro; return desenhaPush(); }
+        pushEst = 'ligado'; pushMsg = '';
+        try { await r.showNotification('Avisos ligados', { body: 'Você será avisado quando chegar mensagem nova nas Conversas.', tag: 'conv-teste' }); } catch (e) { /* o aviso de teste é opcional */ }
+      } catch (e) { pushMsg = 'Não foi possível ligar os avisos neste aparelho.'; }
+      desenhaPush();
+    }
+    async function pushDesliga() {
+      try { const r = await pushReg(false); const s = r && await r.pushManager.getSubscription(); if (s) { const ep = s.endpoint; await s.unsubscribe(); await chama('push_remover', { p_endpoint: ep }); } pushEst = 'desligado'; pushMsg = ''; } catch (e) { pushMsg = 'Não foi possível desligar agora.'; }
+      desenhaPush();
+    }
 
     // ---------- lista (esquerda) ----------
     function desenhaLista() {
       const nova = ehAdminGeral ? `<button type="button" class="btn-visit" id="cv-novo"><i class="fas fa-plus-circle" aria-hidden="true"></i> ${criando ? 'Fechar' : 'Nova conversa'}</button>` : '';
-      $('#cv-esq').innerHTML = `<div class="rc-esq-cab"><h3><i class="fas fa-comment-dots" aria-hidden="true"></i> Conversas</h3>${nova}</div>`
+      $('#cv-esq').innerHTML = `<div class="rc-esq-cab"><h3><i class="fas fa-comment-dots" aria-hidden="true"></i> Conversas</h3>${nova}</div><div class="cv-push" id="cv-push"></div>`
         + (lista.length ? `<ul class="rc-lista">${lista.map(c => `<li><button type="button" class="rc-item${c.id === sel ? ' on' : ''}" data-abre="${c.id}"${c.id === sel ? ' aria-current="true"' : ''}><span class="rc-av" aria-hidden="true">${esc(iniciais(c.nome))}</span><span class="rc-meio"><strong>${esc(c.nome)}</strong><small>${c.ultima ? esc((c.ultima.eu ? 'Você: ' : String(c.ultima.nome || '').split(' ')[0] + ': ') + String(c.ultima.texto || '').replace(/\s+/g, ' ')) : esc(c.descricao || 'Ainda sem mensagens')}</small></span><span class="rc-lado">${c.ultima ? `<small>${esc(horaCurta(c.ultima.em))}</small>` : ''}${c.nao_lidas ? `<span class="rc-n" aria-label="${c.nao_lidas} mensagem(ns) nova(s)">${c.nao_lidas}</span>` : ''}</span></button></li>`).join('')}</ul>`
           : '<p class="vazio" style="padding:12px">Você ainda não participa de nenhuma conversa. Abra um link de convite para entrar.</p>');
       const bn = $('#cv-novo'); if (bn) bn.onclick = () => { criando = !criando; sel = null; painel = false; desenhaDir(); desenhaLista(); marca(); };
       root.querySelectorAll('[data-abre]').forEach(b => b.onclick = () => abre(b.dataset.abre));
+      desenhaPush();
     }
     const marca = () => { $('#cv-rc').classList.toggle('rc-sel', !!sel || criando); };
 
@@ -238,8 +301,8 @@ window.PR_CONVERSAS = {
       sel = id; criando = false; det = null; msgs = []; mats = []; aba = 'conversa'; ate = 0; cita = null; painel = false; assin = ''; if (!jaAviso) { aviso = ''; } erro = '';
       stop(); const r = await recarregaDet();
       if (!r.ok) { erro = r.erro; sel = null; desenhaDir(); desenhaLista(); marca(); return; }
-      desenhaLista(); desenhaDir(); marca(); await buscaNovas(true);
-      tick = setInterval(() => { if (!root.isConnected) { stop(); clearInterval(tickLista); return; } if (!document.hidden) buscaNovas(false); }, POLL_MSG);
+      desenhaLista(); desenhaDir(); marca(); ajustaAltura(true); await buscaNovas(true);
+      tick = setInterval(() => { if (!root.isConnected) { stop(); clearInterval(tickLista); solta(); return; } if (!document.hidden) buscaNovas(false); }, POLL_MSG);
     }
 
     // ---------- convite pelo link ----------
@@ -258,13 +321,13 @@ window.PR_CONVERSAS = {
 
     // ---------- início ----------
     (async () => {
-      desenhaLista(); desenhaDir(); marca();
+      desenhaLista(); desenhaDir(); marca(); pushAtualiza();
       const entrou = await usaConvite();
       await carregaLista();
       if (entrou) await abre(entrou, true);
       else if (lista.length === 1 && !erro) await abre(lista[0].id);
       else desenhaDir();
-      tickLista = setInterval(() => { if (!root.isConnected) { clearInterval(tickLista); stop(); return; } if (!document.hidden) carregaLista(); }, POLL_LISTA);
+      tickLista = setInterval(() => { if (!root.isConnected) { clearInterval(tickLista); stop(); solta(); return; } if (!document.hidden) carregaLista(); }, POLL_LISTA);
     })();
   }
 };

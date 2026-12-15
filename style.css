@@ -1636,6 +1636,10 @@ body.modo-app.tela-chat #tab.panel { padding: 0; border: 0; border-radius: 0; ba
 .rc-cheio .rc-msgs { flex: 1; max-height: none; min-height: 0; border-radius: 0; }
 .rc-cheio #cv-painel { max-height: 45%; overflow-y: auto; }
 .cv-sm { display: none; }
+.cv-push { padding: 6px 12px; font-size: .85rem; color: #4a5a68; }
+.cv-push .btn-link { background: none; border: 0; color: #1d4a7a; text-decoration: underline; cursor: pointer; font: inherit; padding: 0 2px; }
+.cv-push .btn-visit { min-height: 38px; font-size: .9rem; }
+body.tela-chat:not(.modo-app) .whatsapp-float { display: none !important; }
 .rc-cheio .cv-lg { display: none; }
 .rc-cheio .cv-sm { display: inline; }
 .rc-cheio .rc-cab { padding: 8px 10px; gap: 8px; }

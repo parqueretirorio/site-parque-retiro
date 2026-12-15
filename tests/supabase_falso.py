@@ -235,7 +235,7 @@ class SupabaseFalso:
                 r = psql("select pr_ler_colecoes()", self.db, 'authenticated', uid)
             elif fn == 'pr_gravar_colecao':
                 r = psql(f"select pr_gravar_colecao({lit(corpo['p_nome'])}, {int(corpo['p_versao_base'])}, {lit(corpo['p_dados'])}::jsonb)", self.db, 'authenticated', uid)
-            elif fn.startswith('conv_'):  # Conversas (migração 0033): chamada com argumentos nomeados, igual ao PostgREST
+            elif fn.startswith(('conv_', 'push_')):  # Conversas (0033) e avisos no celular (0034): chamada com argumentos nomeados, igual ao PostgREST
                 def _lit(v):
                     if v is None: return 'null'
                     if isinstance(v, bool): return 'true' if v else 'false'
@@ -279,7 +279,9 @@ class SupabaseFalso:
                 r = psql(f"select pr_excluir_colecao({lit(corpo['p_nome'])}, {int(corpo['p_versao_base'])})", self.db, 'authenticated', uid)
             else:
                 return 404, {'message': 'função desconhecida'}
-            return 200, json.loads(r[-1])
+            if not r: return 200, None  # função que devolve nulo
+            try: return 200, json.loads(r[-1])
+            except ValueError: return 200, r[-1]  # função que devolve texto simples (o PostgREST devolve como texto JSON)
         return 404, {'message': 'rota REST desconhecida: ' + rota}
 
     # ---------- Storage (só o que o Álbum usa); as permissões vêm das políticas reais de storage.objects ----------

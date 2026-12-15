@@ -1,7 +1,7 @@
 {
-  "versao": "1.7.0",
+  "versao": "1.7.1",
   "data": "2026-12-15",
   "novidades": [
-    "Nova ferramenta: Conversas. Conversa privada entre as pessoas convidadas, em tela cheia, com respostas e reações, e uma aba Materiais com os links de arquivos, fotos e vídeos do grupo"
+    "Conversas: avisos no celular quando chegar mensagem nova (ative em Conversas › Ativar avisos neste aparelho) e tela cheia também no navegador do celular"
   ]
 }

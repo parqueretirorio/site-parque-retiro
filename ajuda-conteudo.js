@@ -1768,7 +1768,8 @@ window.PR_AJUDA_CONTEUDO = {
     "cuidados": [
      "Só os membros leem e escrevem; quem não foi convidado não vê a conversa.",
      "Não é criptografia ponta a ponta como a do WhatsApp: quem administra o servidor do Parque tem acesso técnico. Não use para assuntos que exijam sigilo absoluto.",
-     "Esta versão não tem anexos, áudio nem aviso no celular: as mensagens novas aparecem em poucos segundos com a conversa aberta. Arquivos, fotos e vídeos ficam no Drive ou no YouTube e entram na aba Materiais só como link.",
+     "Avisos no celular: na lista de conversas, toque em \"Ativar avisos neste aparelho\" e aceite as notificações. O aviso mostra só o nome da conversa e \"Nova mensagem\", nunca o texto. No iPhone, instale antes o app na Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá; sem isso o iPhone não recebe avisos. Cada aparelho liga o seu e pode desligar quando quiser.",
+     "Esta versão não tem anexos nem áudio: as mensagens novas aparecem em poucos segundos com a conversa aberta. Arquivos, fotos e vídeos ficam no Drive ou no YouTube e entram na aba Materiais só como link.",
      "Quem tiver o link aberto de um arquivo pode repassá-lo. Para material reservado, compartilhe a pasta do Drive só com os e-mails dos participantes e deixe os vídeos como \"não listado\".",
      "Se a pessoa já tem conta aprovada, basta abrir o link logada. Quem criou também pode adicionar alguém pelo e-mail em **Convite e pessoas**."
     ]
