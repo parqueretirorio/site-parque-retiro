@@ -1740,7 +1740,7 @@ window.PR_AJUDA_CONTEUDO = {
    "categoria": "comissoes",
    "ordem": 13,
    "titulo": "Conversas (privadas, com convite por link)",
-   "resumo": "Conversa privada entre membros, guardada no servidor do Parque, com resposta, reações e convite por link que passa pelo cadastro e login.",
+   "resumo": "Conversa privada entre membros, guardada no servidor do Parque, com resposta, reações, aba de Materiais (links) e convite por link que passa pelo cadastro e login.",
    "publico": "equipe",
    "status": "publicado",
    "palavras": [
@@ -1761,13 +1761,15 @@ window.PR_AJUDA_CONTEUDO = {
      "Em **Convite e pessoas**, clique em **Copiar convite** e envie o texto às pessoas (por exemplo, pelo WhatsApp).",
      "Quem abrir o link entra por **cadastro e login**. Se ainda não tem conta, cria o cadastro e espera a aprovação em **Gestão de Responsáveis**. Depois de aprovada, a pessoa entra e cai direto na conversa.",
      "Na conversa, escreva e envie com Enter (Shift + Enter pula a linha). Em **...** na mensagem você reage, responde ou apaga.",
-     "Para encerrar a entrada por link, use **Desativar convite**; **Gerar novo link** faz o link antigo deixar de valer."
+     "Para encerrar a entrada por link, use **Desativar convite**; **Gerar novo link** faz o link antigo deixar de valer.",
+     "Na aba **Materiais**, qualquer membro adiciona um link (arquivo, foto, vídeo ou página) com título e nota. O administrador da conversa pode deixar fixo o link da **pasta do grupo** no Drive."
     ],
     "exemplos": [],
     "cuidados": [
      "Só os membros leem e escrevem; quem não foi convidado não vê a conversa.",
      "Não é criptografia ponta a ponta como a do WhatsApp: quem administra o servidor do Parque tem acesso técnico. Não use para assuntos que exijam sigilo absoluto.",
-     "Esta versão não tem anexos, áudio nem aviso no celular: as mensagens novas aparecem em poucos segundos com a conversa aberta.",
+     "Esta versão não tem anexos, áudio nem aviso no celular: as mensagens novas aparecem em poucos segundos com a conversa aberta. Arquivos, fotos e vídeos ficam no Drive ou no YouTube e entram na aba Materiais só como link.",
+     "Quem tiver o link aberto de um arquivo pode repassá-lo. Para material reservado, compartilhe a pasta do Drive só com os e-mails dos participantes e deixe os vídeos como \"não listado\".",
      "Se a pessoa já tem conta aprovada, basta abrir o link logada. Quem criou também pode adicionar alguém pelo e-mail em **Convite e pessoas**."
     ]
    },

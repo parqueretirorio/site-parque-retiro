@@ -138,10 +138,35 @@ confere('código renovado é outro', novo != cod and len(novo) == 24)
 erra('código antigo não vale', C, 'conv_entrar', lit(cod), trecho='convite')
 confere('código novo vale', fn(C, 'conv_entrar', lit(novo))['entrou_agora'] is True)
 
+# 10b) materiais (links) e pasta fixa
+erra('não membro não lista materiais', D, 'conv_materiais', f"'{cid}'", trecho='aprovada')
+mat1 = fn(B, 'conv_material_add', f"'{cid}'", lit('Fotos da reunião'), lit('foto'), lit('https://drive.google.com/drive/folders/abc123'), lit('Pasta no Drive'))
+mat2 = fn(A, 'conv_material_add', f"'{cid}'", lit('Vídeo da abertura'), lit('video'), lit('https://youtu.be/oO71Hbx1W_4'), lit(''))
+erra('endereço javascript: é recusado', B, 'conv_material_add', f"'{cid}'", lit('x'), lit('link'), lit('javascript:alert(1)'), lit(''), trecho='http')
+erra('endereço com espaço é recusado', B, 'conv_material_add', f"'{cid}'", lit('x'), lit('link'), lit('https://a.com/b c'), lit(''), trecho='http')
+erra('tipo inválido', B, 'conv_material_add', f"'{cid}'", lit('x'), lit('exe'), lit('https://a.com'), lit(''), trecho='tipo')
+erra('título vazio', B, 'conv_material_add', f"'{cid}'", lit('  '), lit('link'), lit('https://a.com'), lit(''), trecho='título')
+erra('quem saiu/não é membro não adiciona', D, 'conv_material_add', f"'{cid}'", lit('x'), lit('link'), lit('https://a.com'), lit(''), trecho='aprovada')
+lm = fn(B, 'conv_materiais', f"'{cid}'")
+confere('lista com 2 materiais, o mais novo primeiro', [m['titulo'] for m in lm] == ['Vídeo da abertura', 'Fotos da reunião'], lm)
+confere('Beto pode apagar só o dele', [m['pode_apagar'] for m in lm] == [False, True], lm)
+la_ = fn(A, 'conv_materiais', f"'{cid}'")
+confere('quem administra pode apagar todos', all(m['pode_apagar'] for m in la_))
+erra('Beto não apaga o material da Ana', B, 'conv_material_apagar', f"'{mat2['id']}'", trecho='quem adicionou')
+fn(B, 'conv_material_apagar', f"'{mat1['id']}'")
+fn(A, 'conv_material_apagar', f"'{mat2['id']}'")
+confere('materiais apagados', fn(A, 'conv_materiais', f"'{cid}'") == [])
+erra('membro comum não muda a pasta', B, 'conv_pasta', f"'{cid}'", lit('https://drive.google.com/x'), trecho='administra')
+erra('pasta com endereço inválido', A, 'conv_pasta', f"'{cid}'", lit('ftp://x'), trecho='http')
+dp = fn(A, 'conv_pasta', f"'{cid}'", lit('https://drive.google.com/drive/folders/pasta1'))
+confere('pasta fixa aparece nos detalhes para todos', dp['pasta_url'].endswith('pasta1') and fn(B, 'conv_detalhes', f"'{cid}'")['pasta_url'].endswith('pasta1'))
+fn(A, 'conv_pasta', f"'{cid}'", lit(''))
+confere('pasta pode ser limpa', fn(A, 'conv_detalhes', f"'{cid}'")['pasta_url'] == '')
+
 # 11) nada de acesso direto às tabelas e anônimo não chama funções
 # (No Supabase a migração tira o acesso às tabelas: "permission denied". Aqui o teste dá permissão geral depois das migrações,
 #  então vale a barreira seguinte, o RLS sem política: leitura volta vazia e escrita é recusada.)
-for t in ('conversas', 'conversa_membros', 'conversa_mensagens'):
+for t in ('conversas', 'conversa_membros', 'conversa_mensagens', 'conversa_materiais'):
     try:
         n = chamar(B, f'select count(*) from public.{t}')[-1]
         confere('leitura direta de ' + t + ' não devolve nada', n == '0', n)

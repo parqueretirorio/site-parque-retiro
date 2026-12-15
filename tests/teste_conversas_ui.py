@@ -12,7 +12,7 @@ SITE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8857
 URL_SB = 'https://yhzsuokwglznehvbclwd.supabase.co'; DB = 'prt_conversas_ui'
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '-d', SITE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 B = f'http://localhost:{PORT}'
-FA = os.environ.get('FA_LOCAL')
+FA = os.environ.get('FA_LOCAL'); OUT = os.environ.get('SHOTS', '/tmp')
 
 
 def ok(c, m):
@@ -135,6 +135,32 @@ async def main():
         await dora.wait_for_selector('#cv-dir .form-erro', timeout=8000)
         ok('convite' in (await dora.inner_text('#cv-dir .form-erro')).lower(), 'com o convite desativado, o link não vale')
 
+        # 7b) materiais: pasta fixa e links
+        await leo.goto(B + '/area-restrita.html#t=conversas'); await leo.reload()
+        await leo.wait_for_selector('.rc-cab h3', timeout=10000)
+        await leo.click('#cv-ab-m'); await leo.wait_for_selector('#cv-mf', timeout=8000)
+        ok(True, 'aba Materiais abre')
+        await leo.fill('#cv-pasta', 'https://drive.google.com/drive/folders/pasta-teste'); await leo.click('#cv-pasta-b')
+        await leo.wait_for_selector('a:has-text("Abrir a pasta")', timeout=8000)
+        ok(True, 'administrador salva a pasta fixa do grupo')
+        await leo.fill('#cv-mt', 'Fotos da reunião'); await leo.select_option('#cv-mp', 'foto'); await leo.fill('#cv-mu', 'javascript:alert(1)'); await leo.click('#cv-mf button')
+        await leo.wait_for_selector('#cv-mer:not([hidden])', timeout=8000)
+        ok('http' in (await leo.inner_text('#cv-mer')).lower(), 'endereço javascript: é recusado com aviso claro')
+        await leo.fill('#cv-mu', 'https://drive.google.com/drive/folders/fotos1'); await leo.click('#cv-mf button')
+        await leo.wait_for_selector('#cv-mat a:has-text("Fotos da reunião")', timeout=8000)
+        href = await leo.get_attribute('#cv-mat a:has-text("Fotos da reunião")', 'href')
+        ok(href.startswith('https://drive.google.com/') and await leo.get_attribute('#cv-mat a:has-text("Fotos da reunião")', 'rel') == 'noopener noreferrer', 'material listado com link seguro (abre em outra aba)')
+        await beto.goto(B + '/area-restrita.html#t=conversas'); await beto.reload()
+        await beto.wait_for_selector('.rc-cab h3', timeout=10000); await beto.click('#cv-ab-m'); await beto.wait_for_selector('#cv-mat a:has-text("Fotos da reunião")', timeout=8000)
+        ok(await beto.locator('#cv-pasta').count() == 0, 'membro comum vê a pasta e os materiais, mas não edita a pasta')
+        ok(await beto.locator('[data-mat-ap]').count() == 0, 'membro comum não remove o material de outra pessoa')
+        await beto.fill('#cv-mt', 'Vídeo da abertura'); await beto.select_option('#cv-mp', 'video'); await beto.fill('#cv-mu', 'https://youtu.be/oO71Hbx1W_4'); await beto.click('#cv-mf button')
+        await beto.wait_for_selector('#cv-mat a:has-text("Vídeo da abertura")', timeout=8000)
+        ok(await beto.locator('[data-mat-ap]').count() == 1, 'membro remove só o que ele mesmo adicionou')
+        await beto.click('[data-mat-ap]'); await beto.wait_for_function("!document.querySelector('[data-mat-ap]')", timeout=8000)
+        ok(True, 'material removido')
+        await beto.click('#cv-ab-c')
+
         # 8) celular: lista e conversa em telas separadas
         cm, cel, e_cel = await nova(br, sb, viewport={'width': 390, 'height': 800})
         await cel.goto(B + '/login.html?servidor=1'); await login(cel, 'beto@x.com', 'senhaBeto123')
@@ -148,6 +174,20 @@ async def main():
         ok(await cel.locator('#cv-esq').is_visible(), 'celular: botão voltar mostra a lista')
         larg = await cel.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
         ok(larg, 'celular: nada mais largo que a tela')
+
+
+        # 9) app: a conversa ocupa a tela toda (barra do app em cima, campo de escrever embaixo)
+        await cel.goto(B + '/area-restrita.html?app=1#t=conversas'); await cel.reload()
+        await cel.wait_for_selector('.rc-cheio .rc-cab h3', timeout=10000)
+        ok(await cel.evaluate("document.body.classList.contains('modo-app') && document.body.classList.contains('tela-chat')"), 'app: modo tela de conversa ligado')
+        geo = await cel.evaluate("(() => { const r = document.querySelector('#cv-rc').getBoundingClientRect(), c = document.querySelector('#cv-comp').getBoundingClientRect(), b = document.querySelector('#app-barra').getBoundingClientRect(); return {topo: r.top, base: r.bottom, comp: c.bottom, barra: b.bottom, alt: innerHeight, rolagem: document.documentElement.scrollHeight}; })()")
+        ok(abs(geo['base'] - geo['alt']) <= 2 and geo['topo'] <= geo['barra'] + 2, f'app: a conversa vai da barra até o fim da tela {geo}')
+        ok(geo['comp'] <= geo['alt'] + 1 and geo['comp'] >= geo['alt'] - 20, 'app: o campo de escrever fica fixo embaixo')
+        ok(geo['rolagem'] <= geo['alt'] + 2, 'app: a página não rola (só as mensagens)')
+        await cel.screenshot(path=os.path.join(OUT, 'conversas-app.png'))
+        await cel.fill('#cv-t', 'Teste pelo app'); await cel.keyboard.press('Enter')
+        await cel.wait_for_selector('.rc-eu .rc-txt:has-text("Teste pelo app")', timeout=8000)
+        ok(True, 'app: enviar mensagem funciona')
 
         for nome, e in (('Leo', e_leo), ('Beto', e_beto), ('Cida', e_cida), ('Dora', e_dora), ('Celular', e_cel)):
             ok(not e, f'sem erros de JavaScript ({nome}) {e}')

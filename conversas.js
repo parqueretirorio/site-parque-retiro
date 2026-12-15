@@ -22,7 +22,7 @@ window.PR_CONVERSAS = {
       root.innerHTML = '<p class="tip-box" role="status">As Conversas guardam as mensagens no servidor do Parque e só funcionam com o servidor ligado. Neste modo de teste (sem servidor) elas não ficam disponíveis.</p>';
       return;
     }
-    let lista = [], sel = null, det = null, msgs = [], ate = 0, cita = null, painel = false, aviso = '', erro = '', criando = false, busy = false;
+    let lista = [], sel = null, det = null, msgs = [], mats = [], aba = 'conversa', ate = 0, cita = null, painel = false, aviso = '', erro = '', criando = false, busy = false;
     let tick = null, tickLista = null, assin = '';
     const p2 = x => String(x).padStart(2, '0');
     const hora = s => { const d = new Date(s); return isNaN(d) ? '' : p2(d.getHours()) + ':' + p2(d.getMinutes()); };
@@ -43,8 +43,13 @@ window.PR_CONVERSAS = {
     }
 
     // ---------- estrutura fixa ----------
-    root.innerHTML = '<div class="rc" id="cv-rc"><aside class="rc-esq" id="cv-esq" aria-label="Suas conversas"></aside><section class="rc-dir" id="cv-dir"></section></div>';
+    // No app (modo-app) a conversa ocupa a tela toda, como um aplicativo de mensagens: barra do app em cima, campo de escrever embaixo.
+    const noApp = document.body.classList.contains('modo-app');
+    if (noApp) document.body.classList.add('tela-chat');
+    root.innerHTML = '<div class="rc' + (noApp ? ' rc-cheio' : '') + '" id="cv-rc"><aside class="rc-esq" id="cv-esq" aria-label="Suas conversas"></aside><section class="rc-dir" id="cv-dir"></section></div>';
     const $ = s => root.querySelector(s);
+    const ajustaAltura = () => { const r = $('#cv-rc'); if (!r || !noApp) return; r.style.height = Math.max(320, window.innerHeight - (r.getBoundingClientRect().top + window.scrollY)) + 'px'; };
+    if (noApp) { ajustaAltura(); window.addEventListener('resize', ajustaAltura); window.addEventListener('orientationchange', ajustaAltura); }
 
     // ---------- lista (esquerda) ----------
     function desenhaLista() {
@@ -83,22 +88,26 @@ window.PR_CONVERSAS = {
         return;
       }
       dir.innerHTML = `<header class="rc-cab"><button type="button" class="btn-visit rc-voltar" id="cv-volta" aria-label="Voltar para a lista de conversas"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><span class="rc-av" aria-hidden="true">${esc(iniciais(det.nome))}</span><div class="rc-cab-t"><h3>${esc(det.nome)}</h3><small>${det.membros.length} pessoa(s)${det.descricao ? ' · ' + esc(det.descricao) : ''}</small></div>
-        <button type="button" class="btn-visit" id="cv-pessoas" style="margin-left:auto" aria-expanded="${painel}"><i class="fas fa-user-friends" aria-hidden="true"></i> Convite e pessoas</button></header>
+        <button type="button" class="btn-visit" id="cv-pessoas" style="margin-left:auto" aria-expanded="${painel}"><i class="fas fa-user-friends" aria-hidden="true"></i> <span class="cv-lg">Convite e pessoas</span><span class="cv-sm">Pessoas</span></button></header>
         ${topo}
         <div id="cv-painel"${painel ? '' : ' hidden'}></div>
+        <div class="tabs sub rc-abas" role="tablist" aria-label="Partes da conversa"><button type="button" class="tab-btn${aba === 'conversa' ? ' active' : ''}" role="tab" aria-selected="${aba === 'conversa'}" id="cv-ab-c"><i class="fas fa-comments" aria-hidden="true"></i> Conversa</button><button type="button" class="tab-btn${aba === 'materiais' ? ' active' : ''}" role="tab" aria-selected="${aba === 'materiais'}" id="cv-ab-m"><i class="fas fa-folder-open" aria-hidden="true"></i> Materiais</button></div>
+        <div id="cv-conv" class="cv-conv"${aba === 'conversa' ? '' : ' hidden'}>
         <div class="rc-msgs" id="cv-msgs" tabindex="0" aria-label="Mensagens da conversa" aria-live="polite"></div>
         <form id="cv-comp" class="rc-comp" novalidate><div id="cv-cita"></div>
           <div class="rc-comp-lin"><textarea id="cv-t" rows="1" maxlength="4000" placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea>
           <button class="rc-env" aria-label="Enviar mensagem"><i class="fas fa-paper-plane" aria-hidden="true"></i></button></div>
-          <p class="form-erro" id="cv-er" role="alert" hidden></p></form>`;
+          <p class="form-erro" id="cv-er" role="alert" hidden></p></form></div>
+        <div id="cv-mat" class="cv-mat"${aba === 'materiais' ? '' : ' hidden'}></div>`;
       $('#cv-volta').onclick = () => { sel = null; det = null; stop(); desenhaDir(); desenhaLista(); marca(); };
       $('#cv-pessoas').onclick = () => { painel = !painel; $('#cv-painel').hidden = !painel; $('#cv-pessoas').setAttribute('aria-expanded', painel); if (painel) desenhaPainel(); };
+      $('#cv-ab-c').onclick = () => trocaAba('conversa'); $('#cv-ab-m').onclick = () => trocaAba('materiais');
       const t = $('#cv-t');
       t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#cv-comp').requestSubmit ? $('#cv-comp').requestSubmit() : envia(); } });
       t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; });
       $('#cv-comp').onsubmit = e => { e.preventDefault(); envia(); };
       if (painel) desenhaPainel();
-      desenhaCita(); desenhaMsgs(true);
+      desenhaCita(); desenhaMsgs(true); if (aba === 'materiais') carregaMats();
     }
 
     function desenhaCita() {
@@ -133,6 +142,40 @@ window.PR_CONVERSAS = {
       el.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => { cita = b.dataset.resp; desenhaCita(); const t = $('#cv-t'); if (t) t.focus(); });
       el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => apaga(b.dataset.ap));
       if (forca || perto) el.scrollTop = el.scrollHeight;
+    }
+
+// ---------- materiais (links) ----------
+    const ICO = { arquivo: 'fa-file-alt', foto: 'fa-image', video: 'fa-video', link: 'fa-link' }, NOMET = { arquivo: 'Arquivo', foto: 'Foto', video: 'Vídeo', link: 'Link' };
+    const urlOk = u => /^https?:\/\/\S+$/i.test(String(u || ''));
+    function trocaAba(a) {
+      aba = a; const c = $('#cv-conv'), m = $('#cv-mat'); if (!c || !m) return;
+      c.hidden = a !== 'conversa'; m.hidden = a !== 'materiais';
+      $('#cv-ab-c').classList.toggle('active', a === 'conversa'); $('#cv-ab-m').classList.toggle('active', a === 'materiais');
+      $('#cv-ab-c').setAttribute('aria-selected', a === 'conversa'); $('#cv-ab-m').setAttribute('aria-selected', a === 'materiais');
+      if (a === 'materiais') carregaMats(); else { const el = $('#cv-msgs'); if (el) el.scrollTop = el.scrollHeight; }
+    }
+    async function carregaMats() { const r = await chama('conv_materiais', { p_id: sel }); if (r.ok) { mats = r.d || []; } else { erro = r.erro; } desenhaMat(); }
+    function desenhaMat(msgM) {
+      const el = $('#cv-mat'); if (!el || !det) return;
+      el.innerHTML = `<div class="tip-box" style="margin:8px 12px">
+        ${urlOk(det.pasta_url) ? `<p><strong>Pasta do grupo:</strong> <a href="${esc(det.pasta_url)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-folder-open" aria-hidden="true"></i> Abrir a pasta</a></p>` : '<p>Ainda não há uma pasta fixa para este grupo.</p>'}
+        ${det.eu_admin ? `<p class="rc-acoes" style="justify-content:flex-start"><input id="cv-pasta" type="url" value="${esc(det.pasta_url || '')}" placeholder="Link da pasta (Drive, por exemplo)" style="flex:1;min-width:200px" aria-label="Link da pasta do grupo"><button type="button" class="btn-visit" id="cv-pasta-b">Salvar pasta</button></p>` : ''}
+        <small>Os arquivos ficam no Drive ou no YouTube; aqui ficam só os links. Quem tiver o link aberto pode repassá-lo: para material reservado, compartilhe a pasta só com os e-mails dos participantes.</small></div>
+        <form id="cv-mf" class="form-reserva" style="margin:8px 12px" novalidate><h4>Adicionar material</h4>
+          <div class="form-row"><label for="cv-mt">Título *</label><input id="cv-mt" maxlength="120" placeholder="Ex.: Fotos da reunião"></div>
+          <div class="form-row"><label for="cv-mp">Tipo *</label><select id="cv-mp"><option value="link">Link</option><option value="arquivo">Arquivo</option><option value="foto">Foto</option><option value="video">Vídeo</option></select></div>
+          <div class="form-row"><label for="cv-mu">Endereço (link) *</label><input id="cv-mu" type="url" maxlength="600" placeholder="https://…"></div>
+          <div class="form-row"><label for="cv-mn">Nota</label><input id="cv-mn" maxlength="300" placeholder="Opcional"></div>
+          <p class="form-erro" id="cv-mer" role="alert"${msgM ? '' : ' hidden'}>${esc(msgM || '')}</p><button class="btn-visit"><i class="fas fa-plus" aria-hidden="true"></i> Adicionar</button></form>
+        ${mats.length ? `<ul class="rc-lista" style="margin:0 12px 16px">${mats.map(m => `<li style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #eef1f2"><i class="fas ${ICO[m.tipo] || 'fa-link'}" aria-hidden="true" style="margin-top:4px;color:var(--accent-color)"></i><span style="flex:1;min-width:0"><a href="${urlOk(m.url) ? esc(m.url) : '#'}" target="_blank" rel="noopener noreferrer"><strong>${esc(m.titulo)}</strong></a> <small>(${esc(NOMET[m.tipo] || 'Link')})</small>${m.nota ? `<br><small>${esc(m.nota)}</small>` : ''}<br><small>${esc(m.nome || 'Pessoa')} · ${esc(diaTxt(m.em))}</small></span>${m.pode_apagar ? `<button type="button" class="btn-visit" data-mat-ap="${m.id}">Remover</button>` : ''}</li>`).join('')}</ul>` : '<p class="vazio" style="margin:0 12px 16px">Nenhum material ainda. Adicione o primeiro link acima.</p>'}`;
+      const pb = $('#cv-pasta-b'); if (pb) pb.onclick = async () => { const r = await chama('conv_pasta', { p_id: sel, p_url: $('#cv-pasta').value.trim() }); if (r.ok) { det = r.d; desenhaMat(); } else desenhaMat(r.erro); };
+      $('#cv-mf').onsubmit = async e => {
+        e.preventDefault(); if (busy) return; busy = true;
+        const r = await chama('conv_material_add', { p_id: sel, p_titulo: $('#cv-mt').value.trim(), p_tipo: $('#cv-mp').value, p_url: $('#cv-mu').value.trim(), p_nota: $('#cv-mn').value.trim() }); busy = false;
+        if (!r.ok) { const er = $('#cv-mer'); er.textContent = r.erro; er.hidden = false; return; }
+        await carregaMats();
+      };
+      el.querySelectorAll('[data-mat-ap]').forEach(b => b.onclick = async () => { if (!confirm('Remover este material da lista? O arquivo original não é apagado.')) return; const r = await chama('conv_material_apagar', { p_material: b.dataset.matAp }); if (r.ok) await carregaMats(); else desenhaMat(r.erro); });
     }
 
     // ---------- convite e pessoas ----------
@@ -192,7 +235,7 @@ window.PR_CONVERSAS = {
 
     function stop() { if (tick) { clearInterval(tick); tick = null; } }
     async function abre(id, jaAviso) {
-      sel = id; criando = false; det = null; msgs = []; ate = 0; cita = null; painel = false; assin = ''; if (!jaAviso) { aviso = ''; } erro = '';
+      sel = id; criando = false; det = null; msgs = []; mats = []; aba = 'conversa'; ate = 0; cita = null; painel = false; assin = ''; if (!jaAviso) { aviso = ''; } erro = '';
       stop(); const r = await recarregaDet();
       if (!r.ok) { erro = r.erro; sel = null; desenhaDir(); desenhaLista(); marca(); return; }
       desenhaLista(); desenhaDir(); marca(); await buscaNovas(true);

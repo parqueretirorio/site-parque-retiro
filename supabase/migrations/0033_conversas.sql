@@ -6,6 +6,8 @@
 -- (security definer) que conferem: conta aprovada + ser membro da conversa. Convite por código (link), que só funciona para quem
 -- está logado e aprovado.
 -- Limite honesto: não é criptografia ponta a ponta; quem administra o banco consegue ler no servidor.
+-- Também guarda os MATERIAIS de cada conversa (links de arquivos, fotos, vídeos e páginas que ficam no Drive/YouTube; o site guarda só o
+-- endereço) e um link fixo da pasta do grupo. A privacidade do que está no Drive/YouTube é a do próprio Google.
 -- Não altera nem apaga nada existente. Pode rodar mais de uma vez.
 -- Rodar UMA vez no Supabase: SQL Editor › New query › colar tudo › Run.
 
@@ -19,8 +21,10 @@ create table if not exists public.conversas (
   convite_ativo boolean not null default true,
   criado_por uuid,
   criado_em timestamptz not null default now(),
-  arquivada boolean not null default false
+  arquivada boolean not null default false,
+  pasta_url text not null default '' check (pasta_url = '' or (pasta_url ~* '^https?://[^[:space:]]+$' and char_length(pasta_url) <= 600))
 );
+alter table public.conversas add column if not exists pasta_url text not null default '' check (pasta_url = '' or (pasta_url ~* '^https?://[^[:space:]]+$' and char_length(pasta_url) <= 600));
 
 create table if not exists public.conversa_membros (
   conversa_id uuid not null references public.conversas(id) on delete cascade,
@@ -46,11 +50,24 @@ create table if not exists public.conversa_mensagens (
 );
 create index if not exists conversa_mensagens_conv_seq_idx on public.conversa_mensagens (conversa_id, seq);
 
+create table if not exists public.conversa_materiais (
+  id uuid primary key default gen_random_uuid(),
+  conversa_id uuid not null references public.conversas(id) on delete cascade,
+  titulo text not null check (char_length(btrim(titulo)) between 1 and 120),
+  tipo text not null default 'link' check (tipo in ('arquivo', 'foto', 'video', 'link')),
+  url text not null check (url ~* '^https?://[^[:space:]]+$' and char_length(url) <= 600),
+  nota text not null default '' check (char_length(nota) <= 300),
+  criado_por uuid not null,
+  criado_em timestamptz not null default now()
+);
+create index if not exists conversa_materiais_conv_idx on public.conversa_materiais (conversa_id, criado_em desc);
+
 alter table public.conversas enable row level security;
+alter table public.conversa_materiais enable row level security;
 alter table public.conversa_membros enable row level security;
 alter table public.conversa_mensagens enable row level security;
 -- Sem políticas de propósito: só as funções abaixo (security definer) acessam estas tabelas.
-revoke all on public.conversas, public.conversa_membros, public.conversa_mensagens from anon, authenticated;
+revoke all on public.conversas, public.conversa_membros, public.conversa_mensagens, public.conversa_materiais from anon, authenticated;
 
 -- ---------- auxiliares ----------
 create or replace function public.pr_conv_membro(p_id uuid) returns boolean language sql stable security definer set search_path = public as
@@ -130,7 +147,7 @@ begin
   return jsonb_build_object(
     'id', c.id, 'nome', c.nome, 'descricao', c.descricao, 'eu_admin', public.pr_conv_admin(p_id),
     'codigo', case when public.pr_conv_admin(p_id) then c.codigo else null end,
-    'convite_ativo', c.convite_ativo,
+    'convite_ativo', c.convite_ativo, 'pasta_url', c.pasta_url,
     'membros', coalesce((select jsonb_agg(jsonb_build_object('id', m.user_id, 'nome', coalesce(p.nome, ''), 'papel', m.papel, 'eu', m.user_id = auth.uid()) order by m.entrou_em)
                          from public.conversa_membros m left join public.perfis p on p.id = m.user_id where m.conversa_id = p_id), '[]'::jsonb));
 end $$;
@@ -238,6 +255,55 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- ---------- materiais (links) e pasta fixa ----------
+create or replace function public.conv_materiais(p_id uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r jsonb; v_adm boolean;
+begin
+  perform public.pr_conv_exige_aprovado();
+  if not public.pr_conv_membro(p_id) then raise exception 'Você não participa desta conversa.' using errcode = '42501'; end if;
+  v_adm := public.pr_conv_admin(p_id);
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'titulo', m.titulo, 'tipo', m.tipo, 'url', m.url, 'nota', m.nota,
+           'nome', coalesce(p.nome, ''), 'eu', m.criado_por = auth.uid(), 'em', m.criado_em,
+           'pode_apagar', v_adm or m.criado_por = auth.uid()) order by m.criado_em desc), '[]'::jsonb)
+    into r from public.conversa_materiais m left join public.perfis p on p.id = m.criado_por where m.conversa_id = p_id;
+  return r;
+end $$;
+
+create or replace function public.conv_material_add(p_id uuid, p_titulo text, p_tipo text, p_url text, p_nota text default '') returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare v_id uuid; v_url text := btrim(coalesce(p_url, ''));
+begin
+  perform public.pr_conv_exige_aprovado();
+  if not public.pr_conv_membro(p_id) then raise exception 'Você não participa desta conversa.' using errcode = '42501'; end if;
+  if char_length(btrim(coalesce(p_titulo, ''))) < 1 then raise exception 'Dê um título ao material.'; end if;
+  if coalesce(p_tipo, '') not in ('arquivo', 'foto', 'video', 'link') then raise exception 'Escolha o tipo do material.'; end if;
+  if v_url !~* '^https?://[^[:space:]]+$' or char_length(v_url) > 600 then raise exception 'O endereço precisa começar com http:// ou https:// e não ter espaços.'; end if;
+  insert into public.conversa_materiais(conversa_id, titulo, tipo, url, nota, criado_por)
+    values (p_id, left(btrim(p_titulo), 120), p_tipo, v_url, left(btrim(coalesce(p_nota, '')), 300), auth.uid()) returning id into v_id;
+  return jsonb_build_object('id', v_id);
+end $$;
+
+create or replace function public.conv_material_apagar(p_material uuid) returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare m public.conversa_materiais;
+begin
+  perform public.pr_conv_exige_aprovado();
+  select * into m from public.conversa_materiais where id = p_material;
+  if not found or not public.pr_conv_membro(m.conversa_id) then raise exception 'Material não encontrado.' using errcode = 'P0002'; end if;
+  if m.criado_por <> auth.uid() and not public.pr_conv_admin(m.conversa_id) then raise exception 'Só quem adicionou ou quem administra a conversa remove o material.' using errcode = '42501'; end if;
+  delete from public.conversa_materiais where id = p_material;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.conv_pasta(p_id uuid, p_url text) returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare v_url text := btrim(coalesce(p_url, ''));
+begin
+  perform public.pr_conv_exige_aprovado();
+  if not public.pr_conv_admin(p_id) then raise exception 'Só quem administra a conversa muda a pasta do grupo.' using errcode = '42501'; end if;
+  if v_url <> '' and (v_url !~* '^https?://[^[:space:]]+$' or char_length(v_url) > 600) then raise exception 'O endereço precisa começar com http:// ou https:// e não ter espaços.'; end if;
+  update public.conversas set pasta_url = v_url where id = p_id;
+  return public.conv_detalhes(p_id);
+end $$;
+
 -- Só quem está logado chama as funções (anon e público não).
 do $$
 declare f text;
@@ -245,15 +311,16 @@ begin
   foreach f in array array[
     'pr_conv_membro(uuid)', 'pr_conv_admin(uuid)', 'pr_conv_exige_aprovado()', 'conv_criar(text,text)', 'conv_listar()', 'conv_previa(text)', 'conv_entrar(text)',
     'conv_detalhes(uuid)', 'conv_adicionar(uuid,text)', 'conv_remover(uuid,uuid)', 'conv_convite(uuid,boolean,boolean)',
-    'conv_mensagens(uuid,bigint,integer)', 'conv_enviar(uuid,text,uuid)', 'conv_apagar(uuid)', 'conv_reagir(uuid,text)']
+    'conv_mensagens(uuid,bigint,integer)', 'conv_enviar(uuid,text,uuid)', 'conv_apagar(uuid)', 'conv_reagir(uuid,text)',
+    'conv_materiais(uuid)', 'conv_material_add(uuid,text,text,text,text)', 'conv_material_apagar(uuid)', 'conv_pasta(uuid,text)']
   loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
 
--- Conferência (deve listar as 3 tabelas com RLS ligado e 0 linhas):
+-- Conferência (deve listar as 4 tabelas com RLS ligado):
 select c.relname as tabela, c.relrowsecurity as rls_ligado
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-where n.nspname = 'public' and c.relname in ('conversas', 'conversa_membros', 'conversa_mensagens')
+where n.nspname = 'public' and c.relname in ('conversas', 'conversa_membros', 'conversa_mensagens', 'conversa_materiais')
 order by 1;
