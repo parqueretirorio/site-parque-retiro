@@ -28,7 +28,7 @@ async def main():
         await pg.goto(B + '/app/?servidor=1'); await pg.wait_for_selector('#fe')
         ok(await pg.locator('.links a[href="#ajuda"]').count() == 1, "tela Entrar tem o link Ajuda")
         await pg.click('.links a[href="#ajuda"]'); await pg.wait_for_selector('.topo h1:has-text("Ajuda")')
-        ok(await pg.locator('#aguia .linha[href^="#guia/"]').count() == 8, "sem entrar: guia do app com 8 assuntos")
+        ok(await pg.locator('#aguia .linha[href^="#guia/"]').count() == 9, "sem entrar: guia do app com 9 assuntos (inclui Conversas)")
         ok(await pg.locator('a[href^="#ajuda-f/"]').count() == 0, "sem entrar: não lista ferramentas")
         await pg.click('a[href="#guia/entrar"]'); await pg.wait_for_selector('.passos-ajuda li')
         ok('Esqueci minha senha' in await pg.inner_text('main'), "guia 'Entrar' explica o Esqueci minha senha")

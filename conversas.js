@@ -25,6 +25,9 @@ window.PR_CONVERSAS = {
     }
     let lista = [], sel = null, det = null, msgs = [], mats = [], aba = 'conversa', ate = 0, cita = null, painel = false, aviso = '', erro = '', criando = false, busy = false;
     let tick = null, tickLista = null, assin = '';
+    const CHAVE_BOAS = 'pr_conv_boas';
+    const boasVisto = () => { try { return !!localStorage.getItem(CHAVE_BOAS); } catch (e) { return false; } };
+    let boasAberto = !boasVisto();
     const p2 = x => String(x).padStart(2, '0');
     const hora = s => { const d = new Date(s); return isNaN(d) ? '' : p2(d.getHours()) + ':' + p2(d.getMinutes()); };
     const horaCurta = s => { const d = new Date(s); if (isNaN(d)) return ''; return d.toDateString() === new Date().toDateString() ? hora(s) : p2(d.getDate()) + '/' + p2(d.getMonth() + 1); };
@@ -151,8 +154,10 @@ window.PR_CONVERSAS = {
         return;
       }
       dir.innerHTML = `<header class="rc-cab"><button type="button" class="btn-visit rc-voltar" id="cv-volta" aria-label="Voltar para a lista de conversas"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><span class="rc-av" aria-hidden="true">${esc(iniciais(det.nome))}</span><div class="rc-cab-t"><h3>${esc(det.nome)}</h3><small>${det.membros.length} pessoa(s)${det.descricao ? ' · ' + esc(det.descricao) : ''}</small></div>
-        <button type="button" class="btn-visit" id="cv-pessoas" style="margin-left:auto" aria-expanded="${painel}"><i class="fas fa-user-friends" aria-hidden="true"></i> <span class="cv-lg">Convite e pessoas</span><span class="cv-sm">Pessoas</span></button></header>
+        <button type="button" class="btn-visit cv-aj" id="cv-ajuda" style="margin-left:auto" aria-label="Como usar as Conversas" aria-expanded="${boasAberto}" title="Como usar"><strong aria-hidden="true">?</strong></button>
+        <button type="button" class="btn-visit" id="cv-pessoas" aria-expanded="${painel}"><i class="fas fa-user-friends" aria-hidden="true"></i> <span class="cv-lg">Convite e pessoas</span><span class="cv-sm">Pessoas</span></button></header>
         ${topo}
+        <div id="cv-boas-slot"></div>
         <div id="cv-painel"${painel ? '' : ' hidden'}></div>
         <div class="tabs sub rc-abas" role="tablist" aria-label="Partes da conversa"><button type="button" class="tab-btn${aba === 'conversa' ? ' active' : ''}" role="tab" aria-selected="${aba === 'conversa'}" id="cv-ab-c"><i class="fas fa-comments" aria-hidden="true"></i> Conversa</button><button type="button" class="tab-btn${aba === 'materiais' ? ' active' : ''}" role="tab" aria-selected="${aba === 'materiais'}" id="cv-ab-m"><i class="fas fa-folder-open" aria-hidden="true"></i> Materiais</button></div>
         <div id="cv-conv" class="cv-conv"${aba === 'conversa' ? '' : ' hidden'}>
@@ -163,6 +168,8 @@ window.PR_CONVERSAS = {
           <p class="form-erro" id="cv-er" role="alert" hidden></p></form></div>
         <div id="cv-mat" class="cv-mat"${aba === 'materiais' ? '' : ' hidden'}></div>`;
       $('#cv-volta').onclick = () => { sel = null; det = null; stop(); desenhaDir(); desenhaLista(); marca(); };
+      $('#cv-ajuda').onclick = () => { boasAberto = !boasAberto; $('#cv-ajuda').setAttribute('aria-expanded', boasAberto); desenhaBoas(); };
+      desenhaBoas();
       $('#cv-pessoas').onclick = () => { painel = !painel; $('#cv-painel').hidden = !painel; $('#cv-pessoas').setAttribute('aria-expanded', painel); if (painel) desenhaPainel(); };
       $('#cv-ab-c').onclick = () => trocaAba('conversa'); $('#cv-ab-m').onclick = () => trocaAba('materiais');
       const t = $('#cv-t');
@@ -241,6 +248,24 @@ window.PR_CONVERSAS = {
       el.querySelectorAll('[data-mat-ap]').forEach(b => b.onclick = async () => { if (!confirm('Remover este material da lista? O arquivo original não é apagado.')) return; const r = await chama('conv_material_apagar', { p_material: b.dataset.matAp }); if (r.ok) await carregaMats(); else desenhaMat(r.erro); });
     }
 
+
+    // ---------- como usar (cartão de boas-vindas; o botão ? reabre quando quiser) ----------
+    function desenhaBoas() {
+      const el = $('#cv-boas-slot'); if (!el) return;
+      if (!boasAberto) { el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="tip-box cv-boas" id="cv-boas" role="region" aria-label="Como usar esta conversa"><strong>Como usar esta conversa</strong>
+        <ul>
+          <li>Escreva na caixa de baixo e toque no avião para enviar.</li>
+          <li>Toque no <strong>⋯</strong> de uma mensagem para responder, reagir ou apagar a sua.</li>
+          <li>Na aba <strong>Materiais</strong> ficam os links de arquivos, fotos e vídeos do grupo.</li>
+          <li>Para ser avisado no celular, volte à lista de conversas e toque em <strong>Ativar avisos neste aparelho</strong>.</li>
+          <li>Só quem foi convidado lê esta conversa. Ela não tem a criptografia do WhatsApp: não escreva senhas nem dados sensíveis.</li>
+        </ul>
+        <p class="rc-acoes" style="justify-content:flex-start"><button type="button" class="btn-visit" id="cv-boas-ok">Entendi</button>
+        <a href="${location.origin}/ajuda-area-restrita.html?a=conversas" target="_blank" rel="noopener">Ajuda completa</a></p></div>`;
+      $('#cv-boas-ok').onclick = () => { try { localStorage.setItem(CHAVE_BOAS, '1'); } catch (e) { /* ignora */ } boasAberto = false; const b = $('#cv-ajuda'); if (b) b.setAttribute('aria-expanded', 'false'); desenhaBoas(); };
+    }
+
     // ---------- convite e pessoas ----------
     function desenhaPainel() {
       const p = $('#cv-painel'); if (!p || !det) return;
@@ -249,7 +274,7 @@ window.PR_CONVERSAS = {
         ${admin ? `<h4 style="margin-top:0">Link de convite</h4>
           <p>${det.convite_ativo ? 'Quem abrir este link entra por cadastro e login. A conta precisa ser <strong>aprovada</strong> em Gestão de Responsáveis; depois disso a pessoa já cai nesta conversa.' : '<strong>O convite está desativado.</strong> Ninguém entra por link até você reativar.'}</p>
           <p><input id="cv-link" readonly value="${esc(url)}" style="width:100%" aria-label="Link de convite"></p>
-          <p class="rc-acoes" style="justify-content:flex-start"><button type="button" class="btn-visit" id="cv-copia"><i class="fas fa-copy" aria-hidden="true"></i> Copiar convite</button>
+          <p class="rc-acoes" style="justify-content:flex-start"><button type="button" class="btn-visit" id="cv-copia"><i class="fas fa-copy" aria-hidden="true"></i> Copiar convite com instruções</button>
           <button type="button" class="btn-visit" id="cv-ativo">${det.convite_ativo ? 'Desativar convite' : 'Reativar convite'}</button>
           <button type="button" class="btn-visit" id="cv-renova">Gerar novo link (o antigo deixa de valer)</button></p>
           <small id="cv-copia-ok" role="status"></small>
@@ -259,7 +284,7 @@ window.PR_CONVERSAS = {
         <ul class="rc-lista">${det.membros.map(m => `<li style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="rc-av" style="width:30px;height:30px;font-size:.75rem" aria-hidden="true">${esc(iniciais(m.nome))}</span><span style="flex:1">${esc(m.nome || 'Pessoa')}${m.papel === 'admin' ? ' <small>(administra)</small>' : ''}${m.eu ? ' <small>(você)</small>' : ''}</span>${(admin && !m.eu) || m.eu ? `<button type="button" class="btn-visit" data-sai="${m.id}">${m.eu ? 'Sair da conversa' : 'Remover'}</button>` : ''}</li>`).join('')}</ul></div>`;
       const ok = $('#cv-copia-ok');
       const cp = $('#cv-copia'); if (cp) cp.onclick = async () => {
-        const txt = `Convite para a conversa "${det.nome}" no CONecta Retiro (Parque de Estudo e Reflexão Retiro):\n${url}\nVocê precisa ter cadastro aprovado. Se ainda não tem, o link leva ao cadastro.`;
+        const txt = `Convite para a conversa "${det.nome}" no CONecta Retiro (Parque de Estudo e Reflexão Retiro).\n\nComo entrar:\n1. Toque no link abaixo.\n2. Crie a sua conta (ou entre, se já tem) e confirme o e-mail que chegar.\n3. Aguarde o administrador aprovar o cadastro. Depois de aprovado, abra o link de novo: a conversa abre sozinha.\n4. No celular, instale o app (Android: Chrome > Instalar app; iPhone: Safari > Compartilhar > Adicionar à Tela de Início) e, em Conversas, ative os avisos.\n\nLink: ${url}\n\nA conversa é privada, mas não tem a criptografia do WhatsApp. Dúvidas: Central de Ajuda, artigo "Conversas".`;
         try { await navigator.clipboard.writeText(txt); ok.textContent = 'Convite copiado.'; } catch (e) { const l = $('#cv-link'); l.select(); ok.textContent = 'Copie o link do campo acima (Ctrl+C).'; }
       };
       const at = $('#cv-ativo'); if (at) at.onclick = async () => { const r = await chama('conv_convite', { p_id: sel, p_ativo: !det.convite_ativo }); if (r.ok) { det = r.d; desenhaPainel(); } else ok.textContent = r.erro; };

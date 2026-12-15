@@ -1,7 +1,7 @@
 {
-  "versao": "1.7.1",
+  "versao": "1.7.2",
   "data": "2026-12-15",
   "novidades": [
-    "Conversas: avisos no celular quando chegar mensagem nova (ative em Conversas › Ativar avisos neste aparelho) e tela cheia também no navegador do celular"
+    "Conversas: guia \"Como usar\" dentro da conversa (botão ?), aviso na tela de entrada para quem chega por convite e Conversas na ajuda do app"
   ]
 }

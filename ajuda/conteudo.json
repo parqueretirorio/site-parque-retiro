@@ -1695,8 +1695,8 @@
    "id": "grupos-discussao",
    "categoria": "comissoes",
    "ordem": 12,
-   "titulo": "Grupos de Discussão",
-   "resumo": "Grupos por tema para conversar, votar enquetes, confirmar presença e aprovar publicações, dentro da área restrita.",
+   "titulo": "Rodas de Conversa",
+   "resumo": "Rodas por tema para conversar (mensagens, respostas, reações, anexos), votar enquetes, confirmar presença e aprovar publicações, dentro da área restrita.",
    "publico": "equipe",
    "status": "publicado",
    "palavras": [
@@ -1707,12 +1707,12 @@
     "votação",
     "convite"
    ],
-   "onde": "**Comissões Parque Retiro › Grupos de Discussão**.",
+   "onde": "**Comissões Parque Retiro › Rodas de Conversa** (antes chamada Grupos de Discussão).",
    "secoes": {
     "oQueE": "",
     "finalidade": "",
     "passos": [
-     "Clique em **Criar grupo**, dê um nome e convide os membros.",
+     "Clique em **Nova roda**, dê um nome e convide os membros. As suas rodas aparecem na lista à esquerda; no celular, a lista e a conversa abrem uma de cada vez.",
      "No grupo, escreva mensagens, responda, publique enquetes e pedidos de confirmação de presença.",
      "Textos para publicação podem ir **para votação**; os membros clicam em **Aprovo** ou **Não aprovo**.",
      "Uma publicação aprovada é publicada manualmente: **Copiar texto** e **Marcar como publicada**."
@@ -1729,6 +1729,52 @@
     "painel-publicacoes"
    ],
    "atualizadoEm": "2026-11-02"
+  },
+  {
+   "id": "conversas",
+   "categoria": "comissoes",
+   "ordem": 13,
+   "titulo": "Conversas (privadas, com convite por link)",
+   "resumo": "Conversa privada entre membros, guardada no servidor do Parque, com resposta, reações, aba de Materiais (links) e convite por link que passa pelo cadastro e login.",
+   "publico": "equipe",
+   "status": "publicado",
+   "palavras": [
+    "conversa",
+    "grupo",
+    "convite",
+    "link",
+    "mensagem",
+    "privacidade",
+    "abertura de escola"
+   ],
+   "onde": "**Comissões Parque Retiro › Conversas** (também no app CONecta Retiro).",
+   "secoes": {
+    "oQueE": "",
+    "finalidade": "",
+    "passos": [
+     "O administrador geral clica em **Nova conversa**, dá um nome (por exemplo, *2027 - Abertura de Escola*) e cria.",
+     "Em **Convite e pessoas**, clique em **Copiar convite** e envie o texto às pessoas (por exemplo, pelo WhatsApp).",
+     "Quem abrir o link entra por **cadastro e login**. Se ainda não tem conta, cria o cadastro e espera a aprovação em **Gestão de Responsáveis**. Depois de aprovada, a pessoa entra e cai direto na conversa.",
+     "Na conversa, escreva e envie com Enter (Shift + Enter pula a linha). Em **...** na mensagem você reage, responde ou apaga.",
+     "Para encerrar a entrada por link, use **Desativar convite**; **Gerar novo link** faz o link antigo deixar de valer.",
+     "Na aba **Materiais**, qualquer membro adiciona um link (arquivo, foto, vídeo ou página) com título e nota. O administrador da conversa pode deixar fixo o link da **pasta do grupo** no Drive."
+    ],
+    "exemplos": [],
+    "cuidados": [
+     "Só os membros leem e escrevem; quem não foi convidado não vê a conversa.",
+     "Não é criptografia ponta a ponta como a do WhatsApp: quem administra o servidor do Parque tem acesso técnico. Não use para assuntos que exijam sigilo absoluto.",
+     "Avisos no celular: na lista de conversas, toque em \"Ativar avisos neste aparelho\" e aceite as notificações. O aviso mostra só o nome da conversa e \"Nova mensagem\", nunca o texto. No iPhone, instale antes o app na Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá; sem isso o iPhone não recebe avisos. Cada aparelho liga o seu e pode desligar quando quiser.",
+     "Esta versão não tem anexos nem áudio: as mensagens novas aparecem em poucos segundos com a conversa aberta. Arquivos, fotos e vídeos ficam no Drive ou no YouTube e entram na aba Materiais só como link.",
+     "Quem tiver o link aberto de um arquivo pode repassá-lo. Para material reservado, compartilhe a pasta do Drive só com os e-mails dos participantes e deixe os vídeos como \"não listado\".",
+     "Se a pessoa já tem conta aprovada, basta abrir o link logada. Quem criou também pode adicionar alguém pelo e-mail em **Convite e pessoas**."
+    ]
+   },
+   "imagens": [],
+   "relacionados": [
+    "grupos-discussao",
+    "reuniao-de-escola"
+   ],
+   "atualizadoEm": "2026-12-15"
   },
   {
    "id": "multiuso-gestao",
@@ -2077,7 +2123,7 @@
    "id": "comunicacao-visao-geral",
    "categoria": "comunicacao",
    "ordem": 1,
-   "titulo": "Comunicação, Redes Sociais e Site: visão geral",
+   "titulo": "CONecta Comunicação: visão geral",
    "resumo": "Do encaminhamento da ata à publicação: planeje, produza, publique e meça a comunicação do Parque num só lugar.",
    "publico": "equipe",
    "status": "publicado",
@@ -2090,7 +2136,7 @@
     "publicação",
     "campanha"
    ],
-   "onde": "**Comissões Parque Retiro › Comunicação, Redes Sociais e Site** (administrador, Responsável pela Comunicação e convidados).",
+   "onde": "**Comissões Parque Retiro › CONecta Comunicação** (administrador, Responsável pela Comunicação e convidados).",
    "secoes": {
     "oQueE": "A ferramenta tem 12 sub-abas: Calendário de Comunicação, Publicações, Criar a partir do calendário, Redes sociais, Projetos e campanhas, Tipos de publicação, Datas fixas anuais, Site, Equipe e convidados, Arquivos, Indicadores e Conectores.",
     "finalidade": "Ata → atividade no calendário → ação de comunicação (canais e formatos) → materiais → fila de publicação → publicada → relatório.",
@@ -2135,7 +2181,7 @@
     "planejar",
     "data"
    ],
-   "onde": "**Comunicação › Calendário de Comunicação** e **Criar a partir do calendário**.",
+   "onde": "**CONecta Comunicação › Calendário de Comunicação** e **Criar a partir do calendário**.",
    "secoes": {
     "oQueE": "",
     "finalidade": "",
@@ -2173,7 +2219,7 @@
     "ics",
     "agenda"
    ],
-   "onde": "**Comunicação › Publicações** (botões Painel por canal e formato, Fila de publicação e Lista de publicações).",
+   "onde": "**CONecta Comunicação › Publicações** (botões Painel por canal e formato, Fila de publicação e Lista de publicações).",
    "secoes": {
     "oQueE": "",
     "finalidade": "",
@@ -2222,14 +2268,14 @@
     "zip",
     "medida"
    ],
-   "onde": "**Comunicação › Site**.",
+   "onde": "**CONecta Comunicação › Site**.",
    "secoes": {
     "oQueE": "",
     "finalidade": "",
     "passos": [
      "Clique em **Configurar** na página desejada. Veja a medida exata (1920 × 640 px, proporção 3:1).",
      "Escolha **Fixo** (1 imagem) ou **Carrossel** (até 8 imagens, troca de 2 a 30 s).",
-     "Envie as imagens (JPG, PNG ou WebP, até 15 MB) com a proporção certa; preencha a descrição (acessibilidade) e o link opcional.",
+     "Envie as imagens (JPG, PNG ou WebP, até 15 MB) com a proporção certa; preencha a descrição (acessibilidade) e o link opcional. Se tiver dúvida sobre o que escrever, clique em **Ajudar a descrever**: responda 3 perguntas rápidas, escolha o modo (texto alternativo, audiodescrição, legenda ou leitura reflexiva) e clique em **Usar no campo**.",
      "Opcional: em cada imagem, envie também a **imagem para celular** (1200 × 900 px, proporção 4:3). Ela aparece em telas de até 700 px; sem ela, o celular usa a imagem do computador.",
      "Salve e confira a pré-visualização (aparece só para você, com a etiqueta \"Pré-visualização\").",
      "Clique em **Baixar pacote para publicar (.zip)**, descompacte e copie a pasta **banners** para a pasta do site na hospedagem."
@@ -2278,12 +2324,12 @@
     "acessos",
     "estatística"
    ],
-   "onde": "**Comunicação, Redes Sociais e Site › Site** (a seção \"Visitas do site\" fica no alto da tela).",
+   "onde": "**CONecta Comunicação › Site** (a seção \"Visitas do site\" fica no alto da tela).",
    "secoes": {
     "oQueE": "Um contador interno que conta uma **visita** por sessão do navegador e as páginas abertas nela. Não guarda nome, e-mail, IP nem cookies: só números por dia, página e origem. Quem está logado na área restrita não é contado.",
     "finalidade": "Saber se o site está sendo visitado e de onde as pessoas chegam, para decidir onde vale a pena divulgar.",
     "passos": [
-     "Abra **Comunicação, Redes Sociais e Site › Site**. No alto aparecem as visitas de hoje, ontem, 7 e 30 dias.",
+     "Abra **CONecta Comunicação › Site**. No alto aparecem as visitas de hoje, ontem, 7 e 30 dias.",
      "Veja **De onde vieram as visitas** e escolha o período (7, 30, 90 ou 365 dias).",
      "Para divulgar com origem, use **Gerar link com origem**: escolha onde vai postar (Canal, Comunidade, grupo...), a página que o link abre e clique em **Copiar link**.",
      "Cole o link gerado na postagem. Ele termina em `?o=nome`; não coloque ponto nem espaço depois dele.",
@@ -2329,7 +2375,7 @@
     "publicador",
     "permissão"
    ],
-   "onde": "**Comunicação › Equipe e convidados**.",
+   "onde": "**CONecta Comunicação › Equipe e convidados**.",
    "secoes": {
     "oQueE": "",
     "finalidade": "",
@@ -2393,6 +2439,55 @@
     "documentos-calendarios"
    ],
    "atualizadoEm": "2026-11-02"
+  },
+  {
+   "id": "quadros-projetos",
+   "categoria": "comunicacao",
+   "ordem": 7,
+   "titulo": "Quadros de projetos e aprovação de peças",
+   "resumo": "Um quadro por projeto ou campanha: cada peça vira um cartão que anda de A fazer até Publicada, com aprovação registrada.",
+   "publico": "equipe",
+   "status": "publicado",
+   "palavras": [
+    "quadro",
+    "kanban",
+    "cartão",
+    "peças",
+    "aprovação",
+    "aprovar",
+    "campanha",
+    "projeto",
+    "cartaz",
+    "prazo"
+   ],
+   "onde": "**Comissões Parque Retiro › CONecta Comunicação › Planejar › Quadros de projetos** (administrador e Responsável pela Comunicação).",
+   "secoes": {
+    "oQueE": "Um quadro acompanha um projeto ou campanha (por exemplo, o Encontro Estacional de Verão). Cada peça ou tarefa, digital ou física, é um **cartão** com título, tipo, canal ou local, formato, responsável e prazo. O cartão anda pelas colunas **A fazer → Em produção → Em aprovação → Aprovada → Publicada**.",
+    "finalidade": "Saber, num só lugar, o que falta produzir, quem cuida de cada peça, o que está esperando aprovação e o que já foi publicado. A aprovação fica registrada: quem aprovou e quando.",
+    "passos": [
+     "Em **Quadros de projetos**, escreva o nome do quadro e escolha **Em branco** ou **Campanha de evento** (que já traz as peças e providências de um evento, sem responsável nem prazo). Clique em **Criar quadro**.",
+     "Abra o quadro. Use **+ Novo cartão** para acrescentar uma peça; use **Abrir** em um cartão para preencher responsável, prazo, formato e observações.",
+     "Mova o cartão: no computador, arraste-o para a coluna ao lado; no celular, use **Mover para…** no próprio cartão.",
+     "Quando a peça estiver pronta para revisão, mova-a para **Em aprovação**. Quem aprova clica em **Aprovar**; o cartão mostra \"Aprovado por … em …\".",
+     "Para pedir ajustes, abra o cartão e use **Devolver para produção**, escrevendo o motivo. Depois de aprovada e publicada, use **Marcar como publicada**.",
+     "Para tirar um cartão ou um quadro de vista sem perder nada, use **Arquivar**. Em **Mostrar arquivados** ele volta a aparecer."
+    ],
+    "exemplos": [
+     "O cartaz oficial fica em **A fazer**; a pessoa da arte assume e passa para **Em produção**; a coordenação revisa em **Em aprovação** e aprova; depois da impressão, o cartão vai para **Publicada**."
+    ],
+    "cuidados": [
+     "Ninguém chega a **Aprovada** sem passar por **Em aprovação**, nem a **Publicada** sem aprovação.",
+     "Devolver um cartão ou retirar uma aprovação exige um comentário, e o histórico guarda tudo.",
+     "O quadro organiza e lembra; **não publica sozinho** nas redes nem no site.",
+     "Datas e responsáveis são sempre preenchidos por quem organiza: o modelo não inventa nenhum."
+    ]
+   },
+   "imagens": [],
+   "relacionados": [
+    "painel-publicacoes",
+    "cadastros-comunicacao"
+   ],
+   "atualizadoEm": "2026-12-04"
   },
   {
    "id": "arquivos-indicadores-conectores",
@@ -2495,7 +2590,7 @@
     "lembrete",
     "gmail"
    ],
-   "onde": "**Comissões Parque Retiro › Comunicação, Redes Sociais e Site › Comunicados por e-mail**, botão **Convite para a área restrita**.",
+   "onde": "**Comissões Parque Retiro › CONecta Comunicação › Comunicados por e-mail**, botão **Convite para a área restrita**.",
    "secoes": {
     "oQueE": "Um e-mail pronto, em português ou espanhol, com o botão **Criar minha conta**, que abre direto o cadastro da área restrita. Quem já tem conta não recebe. Depois do envio, a tela mostra quem já tem acesso, quem está esperando aprovação e quem ainda não se cadastrou.",
     "finalidade": "Trazer para o CONecta Retiro os Mestres e as pessoas das comissões e da administração, sem precisar mandar o link uma a uma pelo WhatsApp.",
@@ -3039,7 +3134,7 @@
     "oQueE": "O que é cadastrado na área restrita fica no servidor; para o público ver no site aberto, cada conteúdo tem o seu caminho.",
     "finalidade": "",
     "passos": [
-     "**Banners do site:** Comunicação › Site › **Baixar pacote para publicar (.zip)** e copiar a pasta banners para a hospedagem.",
+     "**Banners do site:** CONecta Comunicação › Site › **Baixar pacote para publicar (.zip)** e copiar a pasta banners para a hospedagem.",
      "**Central de Ajuda:** Administração › Central de Ajuda › Publicar › **Baixar ajuda-conteudo.js** e substituir o arquivo na hospedagem.",
      "**Calendário de uso (público):** as datas ocupadas ficam na lista RESERVAS dentro do arquivo calendario.html; peça a quem cuida do site para atualizar.",
      "**Atividades, Lojinha, Rifa, Vaquinha, Álbum e Biblioteca:** o que a equipe cadastra fica no servidor; a ligação das páginas abertas do site ao servidor é a próxima etapa (até lá, o público vê o que foi publicado no site)."
@@ -3411,7 +3506,7 @@
   },
   {
    "id": "aba.comunicacao",
-   "titulo": "Comunicação, Redes Sociais e Site",
+   "titulo": "CONecta Retiro",
    "texto": "Calendário de comunicação, publicações por canal, banners do site, equipe, arquivos e indicadores.",
    "artigo": "comunicacao-visao-geral"
   },
@@ -3432,6 +3527,12 @@
    "titulo": "Listas de e-mail",
    "texto": "Contatos por lista e os Comunicados enviados, com métricas.",
    "artigo": "listas-email"
+  },
+  {
+   "id": "aba.conversas",
+   "titulo": "Conversas",
+   "texto": "Conversa privada entre membros, com convite por link e mensagens guardadas no servidor.",
+   "artigo": "conversas"
   },
   {
    "id": "aba.docip",
@@ -3501,7 +3602,7 @@
   },
   {
    "id": "aba.grupos",
-   "titulo": "Grupos de Discussão",
+   "titulo": "Rodas de Conversa",
    "texto": "Grupos por tema para conversar, votar e aprovar publicações.",
    "artigo": "grupos-discussao"
   },
@@ -3765,7 +3866,7 @@
   },
   {
    "id": "menu.comissao-comunicacao",
-   "titulo": "Comunicação, Redes Sociais e Site",
+   "titulo": "Comunicação",
    "texto": "Comissão que divulga as atividades e cuida do site.",
    "artigo": "ser-voluntario"
   },
@@ -3891,7 +3992,7 @@
   },
   {
    "id": "menu.noticias-conecta",
-   "titulo": "CONecta Retiro",
+   "titulo": "CONecta Comunicação",
    "texto": "O que mudou na plataforma do Parque nesta semana; as semanas anteriores ficam na lista ao lado, pela data.",
    "artigo": null
   },
@@ -5333,6 +5434,12 @@
    "id": "r.comunicacao.s.pub",
    "titulo": "Publicações",
    "texto": "Painel por canal e formato, fila de publicação e lista. O número vermelho indica atrasadas ou para hoje.",
+   "artigo": null
+  },
+  {
+   "id": "r.comunicacao.s.quadros",
+   "titulo": "Quadros de projetos",
+   "texto": "Um quadro por projeto ou campanha: cartões de peças e tarefas, de A fazer até Publicada, com aprovação registrada.",
    "artigo": null
   },
   {
@@ -7292,6 +7399,7 @@
   "r.comunicacao.s.equipe": "equipe-convidados",
   "r.comunicacao.s.redes": "cadastros-comunicacao",
   "r.comunicacao.s.proj": "cadastros-comunicacao",
+  "r.comunicacao.s.quadros": "quadros-projetos",
   "r.comunicacao.s.tipos": "cadastros-comunicacao",
   "r.comunicacao.s.fixas": "cadastros-comunicacao",
   "r.comunicacao.s.arq": "arquivos-indicadores-conectores",
