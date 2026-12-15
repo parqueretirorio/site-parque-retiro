@@ -1,0 +1,228 @@
+// Conversas (área restrita e app CONecta Retiro): conversa privada entre membros, com mensagens que se juntam entre pessoas.
+// Diferente das "Rodas de Conversa" (grupos.js, dados no navegador), aqui TUDO fica no servidor (Supabase, migração 0033):
+//  - só os membros leem e escrevem (a regra está no banco, não só na tela);
+//  - entrada por link de convite: o link passa pelo cadastro/login e, depois de aprovado, abre direto na conversa;
+//  - responder com citação, reações, apagar, "não lidas" e atualização automática a cada poucos segundos.
+// Limites desta versão: sem anexos, sem aviso no celular (push) e sem áudio. Não é criptografia ponta a ponta.
+(function () {
+const REACOES = ['👍', '❤️', '🙏', '👏'];
+const POLL_MSG = 4000, POLL_LISTA = 20000, CHAVE_CONVITE = 'pr_convite_pend';
+
+// Convite guardado no navegador (sobrevive ao fechar a página enquanto o cadastro aguarda aprovação).
+const guardaConvite = c => { try { if (c) localStorage.setItem(CHAVE_CONVITE, c); else localStorage.removeItem(CHAVE_CONVITE); } catch (e) { /* ignora */ } };
+const lerConviteGuardado = () => { try { return localStorage.getItem(CHAVE_CONVITE) || ''; } catch (e) { return ''; } };
+const codigoValido = c => /^[a-f0-9]{16,32}$/i.test(String(c || ''));
+
+window.PR_CONVERSAS = {
+  REACOES, CHAVE_CONVITE, guardaConvite, lerConviteGuardado, codigoValido,
+  abrir(me, root, H) {
+    const { esc } = H;
+    const SB = window.PR_SUPABASE;
+    if (!SB || !SB.ligado || !SB.ligado()) {
+      root.innerHTML = '<p class="tip-box" role="status">As Conversas guardam as mensagens no servidor do Parque e só funcionam com o servidor ligado. Neste modo de teste (sem servidor) elas não ficam disponíveis.</p>';
+      return;
+    }
+    let lista = [], sel = null, det = null, msgs = [], ate = 0, cita = null, painel = false, aviso = '', erro = '', criando = false, busy = false;
+    let tick = null, tickLista = null, assin = '';
+    const p2 = x => String(x).padStart(2, '0');
+    const hora = s => { const d = new Date(s); return isNaN(d) ? '' : p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+    const horaCurta = s => { const d = new Date(s); if (isNaN(d)) return ''; return d.toDateString() === new Date().toDateString() ? hora(s) : p2(d.getDate()) + '/' + p2(d.getMonth() + 1); };
+    const diaTxt = s => { const d = new Date(s), h = new Date(), o = new Date(h.getTime() - 86400000); return d.toDateString() === h.toDateString() ? 'Hoje' : d.toDateString() === o.toDateString() ? 'Ontem' : p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear(); };
+    const iniciais = n => String(n || '?').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+    const linkConvite = c => location.origin + '/area-restrita.html#t=conversas&convite=' + c;
+    const ehAdminGeral = me.nivel === 'administrador';
+
+    // Chamada ao servidor: devolve { ok, d } ou { ok: false, erro } (mensagem em português vinda do banco quando houver).
+    async function chama(fn, corpo) {
+      const r = await SB.rpc(fn, corpo || {});
+      if (r.status === 200) return { ok: true, d: r.corpo };
+      if (r.status === 0) return { ok: false, erro: 'Sem conexão com o servidor. Tente de novo em instantes.' };
+      if (r.status === 401) return { ok: false, erro: 'Sua sessão terminou. Entre de novo.' };
+      const m = r.corpo && (r.corpo.message || r.corpo.msg);
+      return { ok: false, erro: m && !/^(function|permission|new row|duplicate|null value)/i.test(m) ? m : 'Não foi possível concluir. Tente de novo.' };
+    }
+
+    // ---------- estrutura fixa ----------
+    root.innerHTML = '<div class="rc" id="cv-rc"><aside class="rc-esq" id="cv-esq" aria-label="Suas conversas"></aside><section class="rc-dir" id="cv-dir"></section></div>';
+    const $ = s => root.querySelector(s);
+
+    // ---------- lista (esquerda) ----------
+    function desenhaLista() {
+      const nova = ehAdminGeral ? `<button type="button" class="btn-visit" id="cv-novo"><i class="fas fa-plus-circle" aria-hidden="true"></i> ${criando ? 'Fechar' : 'Nova conversa'}</button>` : '';
+      $('#cv-esq').innerHTML = `<div class="rc-esq-cab"><h3><i class="fas fa-comment-dots" aria-hidden="true"></i> Conversas</h3>${nova}</div>`
+        + (lista.length ? `<ul class="rc-lista">${lista.map(c => `<li><button type="button" class="rc-item${c.id === sel ? ' on' : ''}" data-abre="${c.id}"${c.id === sel ? ' aria-current="true"' : ''}><span class="rc-av" aria-hidden="true">${esc(iniciais(c.nome))}</span><span class="rc-meio"><strong>${esc(c.nome)}</strong><small>${c.ultima ? esc((c.ultima.eu ? 'Você: ' : String(c.ultima.nome || '').split(' ')[0] + ': ') + String(c.ultima.texto || '').replace(/\s+/g, ' ')) : esc(c.descricao || 'Ainda sem mensagens')}</small></span><span class="rc-lado">${c.ultima ? `<small>${esc(horaCurta(c.ultima.em))}</small>` : ''}${c.nao_lidas ? `<span class="rc-n" aria-label="${c.nao_lidas} mensagem(ns) nova(s)">${c.nao_lidas}</span>` : ''}</span></button></li>`).join('')}</ul>`
+          : '<p class="vazio" style="padding:12px">Você ainda não participa de nenhuma conversa. Abra um link de convite para entrar.</p>');
+      const bn = $('#cv-novo'); if (bn) bn.onclick = () => { criando = !criando; sel = null; painel = false; desenhaDir(); desenhaLista(); marca(); };
+      root.querySelectorAll('[data-abre]').forEach(b => b.onclick = () => abre(b.dataset.abre));
+    }
+    const marca = () => { $('#cv-rc').classList.toggle('rc-sel', !!sel || criando); };
+
+    // ---------- direita ----------
+    function desenhaDir() {
+      const dir = $('#cv-dir');
+      const topo = `${aviso ? `<p class="tip-box" role="status">${esc(aviso)}</p>` : ''}${erro ? `<p class="form-erro" role="alert">${esc(erro)}</p>` : ''}`;
+      if (criando) {
+        dir.innerHTML = `<p style="margin:12px"><button type="button" class="btn-visit rc-voltar" id="cv-volta"><i class="fas fa-arrow-left" aria-hidden="true"></i> Conversas</button></p>${topo}
+          <form id="cv-f" class="form-reserva" style="margin:0 12px 12px" novalidate><h4>Nova conversa</h4>
+          <div class="form-row"><label for="cv-n">Nome *</label><input id="cv-n" maxlength="80" placeholder="Ex.: 2027 - Abertura de Escola"></div>
+          <div class="form-row"><label for="cv-d">Sobre o que é</label><input id="cv-d" maxlength="300"></div>
+          <p class="tip-box">Depois de criar, você recebe o <strong>link de convite</strong>. Quem abrir o link entra por cadastro e login e, com a conta aprovada, cai direto na conversa.</p>
+          <button class="btn-visit btn-large"><i class="fas fa-check" aria-hidden="true"></i> Criar conversa</button></form>`;
+        $('#cv-volta').onclick = () => { criando = false; aviso = erro = ''; desenhaDir(); desenhaLista(); marca(); };
+        $('#cv-f').onsubmit = async e => {
+          e.preventDefault(); if (busy) return; const nome = $('#cv-n').value.trim(); if (!nome) { erro = 'Dê um nome para a conversa.'; desenhaDir(); return; }
+          busy = true; const r = await chama('conv_criar', { p_nome: nome, p_descricao: $('#cv-d').value.trim() }); busy = false;
+          if (!r.ok) { erro = r.erro; desenhaDir(); return; }
+          criando = false; aviso = 'Conversa criada. Use "Convite e pessoas" para copiar o link de convite.'; erro = '';
+          await carregaLista(); await abre(r.d.id, true);
+        };
+        return;
+      }
+      if (!sel || !det) {
+        dir.innerHTML = `${topo}<div class="rc-vazio"><i class="fas fa-comments" aria-hidden="true"></i><h3>Conversas</h3><p>Escolha uma conversa ao lado. Só participam as pessoas convidadas: mensagens, respostas e reações ficam guardadas no servidor do Parque.</p></div>`;
+        return;
+      }
+      dir.innerHTML = `<header class="rc-cab"><button type="button" class="btn-visit rc-voltar" id="cv-volta" aria-label="Voltar para a lista de conversas"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><span class="rc-av" aria-hidden="true">${esc(iniciais(det.nome))}</span><div class="rc-cab-t"><h3>${esc(det.nome)}</h3><small>${det.membros.length} pessoa(s)${det.descricao ? ' · ' + esc(det.descricao) : ''}</small></div>
+        <button type="button" class="btn-visit" id="cv-pessoas" style="margin-left:auto" aria-expanded="${painel}"><i class="fas fa-user-friends" aria-hidden="true"></i> Convite e pessoas</button></header>
+        ${topo}
+        <div id="cv-painel"${painel ? '' : ' hidden'}></div>
+        <div class="rc-msgs" id="cv-msgs" tabindex="0" aria-label="Mensagens da conversa" aria-live="polite"></div>
+        <form id="cv-comp" class="rc-comp" novalidate><div id="cv-cita"></div>
+          <div class="rc-comp-lin"><textarea id="cv-t" rows="1" maxlength="4000" placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea>
+          <button class="rc-env" aria-label="Enviar mensagem"><i class="fas fa-paper-plane" aria-hidden="true"></i></button></div>
+          <p class="form-erro" id="cv-er" role="alert" hidden></p></form>`;
+      $('#cv-volta').onclick = () => { sel = null; det = null; stop(); desenhaDir(); desenhaLista(); marca(); };
+      $('#cv-pessoas').onclick = () => { painel = !painel; $('#cv-painel').hidden = !painel; $('#cv-pessoas').setAttribute('aria-expanded', painel); if (painel) desenhaPainel(); };
+      const t = $('#cv-t');
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#cv-comp').requestSubmit ? $('#cv-comp').requestSubmit() : envia(); } });
+      t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; });
+      $('#cv-comp').onsubmit = e => { e.preventDefault(); envia(); };
+      if (painel) desenhaPainel();
+      desenhaCita(); desenhaMsgs(true);
+    }
+
+    function desenhaCita() {
+      const c = $('#cv-cita'); if (!c) return;
+      const m = cita && msgs.find(x => x.id === cita);
+      c.innerHTML = m ? `<p class="tip-box rc-resp">Respondendo a ${esc(m.nome)}: ${esc(String(m.texto).slice(0, 100))} <button type="button" class="btn-visit" id="cv-x">Cancelar resposta</button></p>` : '';
+      const x = $('#cv-x'); if (x) x.onclick = () => { cita = null; desenhaCita(); };
+    }
+
+    function bolha(m, ant) {
+      const d = new Date(m.em), novoDia = !ant || new Date(ant.em).toDateString() !== d.toDateString();
+      const dia = novoDia ? `<div class="rc-dia"><span>${esc(diaTxt(m.em))}</span></div>` : '';
+      const rs = m.reacoes || {};
+      const chips = REACOES.filter(r => rs[r]).map(r => `<button type="button" class="rc-chip${rs[r].eu ? ' on' : ''}" data-re="${m.id}" data-r="${r}" aria-label="Reação ${r}, ${rs[r].n}">${r} ${rs[r].n}</button>`).join('');
+      const podeApagar = !m.apagada && (m.eu || (det && det.eu_admin));
+      const mais = m.apagada ? '' : `<details class="rc-mais"><summary aria-label="Mais ações" title="Reagir, responder ou apagar"><span aria-hidden="true">⋯</span></summary><span class="rc-acoes">${REACOES.map(r => `<button type="button" class="rc-chip" data-re="${m.id}" data-r="${r}" aria-label="Reagir ${r}">${r}</button>`).join('')}<button type="button" class="btn-visit" data-resp="${m.id}">Responder</button>${podeApagar ? `<button type="button" class="btn-visit" data-ap="${m.id}">Apagar</button>` : ''}</span></details>`;
+      return `${dia}<div class="rc-linha${m.eu ? ' rc-eu' : ''}"><div class="rc-b">
+        ${m.eu ? '' : `<strong class="rc-nome">${esc(m.nome || 'Pessoa')}</strong>`}
+        ${m.resposta ? `<blockquote class="rc-cit"><small>${esc(m.resposta.nome || '')}: ${esc(m.resposta.texto || 'mensagem apagada')}</small></blockquote>` : ''}
+        <p class="rc-txt">${m.apagada ? '<em>Mensagem apagada.</em>' : esc(m.texto)}</p>
+        <span class="rc-hora">${esc(hora(m.em))}</span>
+        ${chips ? `<span class="rc-chips">${chips}</span>` : ''}${mais}</div></div>`;
+    }
+
+    function desenhaMsgs(forca) {
+      const el = $('#cv-msgs'); if (!el) return;
+      const a = JSON.stringify(msgs.map(m => [m.id, m.seq]));
+      if (!forca && a === assin) return; assin = a;
+      const perto = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+      el.innerHTML = msgs.length ? msgs.map((m, i) => bolha(m, msgs[i - 1])).join('') : '<p class="vazio">Nenhuma mensagem ainda. Comece a conversa.</p>';
+      el.querySelectorAll('[data-re]').forEach(b => b.onclick = () => reage(b.dataset.re, b.dataset.r));
+      el.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => { cita = b.dataset.resp; desenhaCita(); const t = $('#cv-t'); if (t) t.focus(); });
+      el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => apaga(b.dataset.ap));
+      if (forca || perto) el.scrollTop = el.scrollHeight;
+    }
+
+    // ---------- convite e pessoas ----------
+    function desenhaPainel() {
+      const p = $('#cv-painel'); if (!p || !det) return;
+      const admin = det.eu_admin, url = det.codigo ? linkConvite(det.codigo) : '';
+      p.innerHTML = `<div class="tip-box" style="margin:8px 12px">
+        ${admin ? `<h4 style="margin-top:0">Link de convite</h4>
+          <p>${det.convite_ativo ? 'Quem abrir este link entra por cadastro e login. A conta precisa ser <strong>aprovada</strong> em Gestão de Responsáveis; depois disso a pessoa já cai nesta conversa.' : '<strong>O convite está desativado.</strong> Ninguém entra por link até você reativar.'}</p>
+          <p><input id="cv-link" readonly value="${esc(url)}" style="width:100%" aria-label="Link de convite"></p>
+          <p class="rc-acoes" style="justify-content:flex-start"><button type="button" class="btn-visit" id="cv-copia"><i class="fas fa-copy" aria-hidden="true"></i> Copiar convite</button>
+          <button type="button" class="btn-visit" id="cv-ativo">${det.convite_ativo ? 'Desativar convite' : 'Reativar convite'}</button>
+          <button type="button" class="btn-visit" id="cv-renova">Gerar novo link (o antigo deixa de valer)</button></p>
+          <small id="cv-copia-ok" role="status"></small>
+          <h4>Adicionar quem já tem conta</h4>
+          <p class="rc-acoes" style="justify-content:flex-start"><input id="cv-email" type="email" placeholder="e-mail da pessoa" style="flex:1;min-width:200px" aria-label="E-mail da pessoa"><button type="button" class="btn-visit" id="cv-add">Adicionar</button></p>` : ''}
+        <h4>Pessoas (${det.membros.length})</h4>
+        <ul class="rc-lista">${det.membros.map(m => `<li style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="rc-av" style="width:30px;height:30px;font-size:.75rem" aria-hidden="true">${esc(iniciais(m.nome))}</span><span style="flex:1">${esc(m.nome || 'Pessoa')}${m.papel === 'admin' ? ' <small>(administra)</small>' : ''}${m.eu ? ' <small>(você)</small>' : ''}</span>${(admin && !m.eu) || m.eu ? `<button type="button" class="btn-visit" data-sai="${m.id}">${m.eu ? 'Sair da conversa' : 'Remover'}</button>` : ''}</li>`).join('')}</ul></div>`;
+      const ok = $('#cv-copia-ok');
+      const cp = $('#cv-copia'); if (cp) cp.onclick = async () => {
+        const txt = `Convite para a conversa "${det.nome}" no CONecta Retiro (Parque de Estudo e Reflexão Retiro):\n${url}\nVocê precisa ter cadastro aprovado. Se ainda não tem, o link leva ao cadastro.`;
+        try { await navigator.clipboard.writeText(txt); ok.textContent = 'Convite copiado.'; } catch (e) { const l = $('#cv-link'); l.select(); ok.textContent = 'Copie o link do campo acima (Ctrl+C).'; }
+      };
+      const at = $('#cv-ativo'); if (at) at.onclick = async () => { const r = await chama('conv_convite', { p_id: sel, p_ativo: !det.convite_ativo }); if (r.ok) { det = r.d; desenhaPainel(); } else ok.textContent = r.erro; };
+      const rn = $('#cv-renova'); if (rn) rn.onclick = async () => { if (!confirm('O link antigo deixará de valer. Gerar um novo?')) return; const r = await chama('conv_convite', { p_id: sel, p_renovar: true }); if (r.ok) { det = r.d; desenhaPainel(); ok.textContent = 'Novo link gerado.'; } else ok.textContent = r.erro; };
+      const ad = $('#cv-add'); if (ad) ad.onclick = async () => { const r = await chama('conv_adicionar', { p_id: sel, p_email: $('#cv-email').value }); if (r.ok) { det = r.d; desenhaDir(); } else { ok.textContent = r.erro; } };
+      p.querySelectorAll('[data-sai]').forEach(b => b.onclick = async () => {
+        const euMesmo = b.textContent.startsWith('Sair'); if (!confirm(euMesmo ? 'Sair desta conversa?' : 'Remover esta pessoa da conversa?')) return;
+        const r = await chama('conv_remover', { p_id: sel, p_user: b.dataset.sai });
+        if (!r.ok) { ok.textContent = r.erro; return; }
+        if (euMesmo) { sel = null; det = null; stop(); aviso = 'Você saiu da conversa.'; await carregaLista(); desenhaDir(); marca(); } else { await recarregaDet(); desenhaDir(); }
+      });
+    }
+
+    // ---------- ações ----------
+    async function envia() {
+      if (busy || !sel) return; const t = $('#cv-t'), er = $('#cv-er'); const texto = t.value.trim(); if (!texto) return;
+      busy = true; const r = await chama('conv_enviar', { p_id: sel, p_texto: texto, p_resposta: cita || null }); busy = false;
+      if (!r.ok) { er.textContent = r.erro; er.hidden = false; return; }
+      er.hidden = true; t.value = ''; t.style.height = 'auto'; cita = null; desenhaCita(); await buscaNovas(true);
+    }
+    async function reage(id, emoji) { const r = await chama('conv_reagir', { p_msg: id, p_emoji: emoji }); if (r.ok) await buscaNovas(false); else { erro = r.erro; } }
+    async function apaga(id) { if (!confirm('Apagar esta mensagem para todos?')) return; const r = await chama('conv_apagar', { p_msg: id }); if (r.ok) await buscaNovas(false); else { erro = r.erro; } }
+
+    async function carregaLista() { const r = await chama('conv_listar'); if (r.ok) { lista = r.d || []; desenhaLista(); } return r; }
+    async function recarregaDet() { const r = await chama('conv_detalhes', { p_id: sel }); if (r.ok) det = r.d; return r; }
+
+    async function buscaNovas(forca) {
+      if (!sel) return; const id = sel;
+      const r = await chama('conv_mensagens', { p_id: id, p_apos: Math.max(0, ate - 30), p_limite: ate ? 500 : 200 });
+      if (!r.ok || id !== sel) return;
+      const mapa = new Map(msgs.map(m => [m.id, m])); (r.d.mensagens || []).forEach(m => mapa.set(m.id, m));
+      msgs = [...mapa.values()].sort((a, b) => a.seq - b.seq); ate = Math.max(ate, r.d.ate || 0);
+      desenhaMsgs(!!forca);
+      const c = lista.find(x => x.id === id); if (c && c.nao_lidas) { c.nao_lidas = 0; desenhaLista(); }
+    }
+
+    function stop() { if (tick) { clearInterval(tick); tick = null; } }
+    async function abre(id, jaAviso) {
+      sel = id; criando = false; det = null; msgs = []; ate = 0; cita = null; painel = false; assin = ''; if (!jaAviso) { aviso = ''; } erro = '';
+      stop(); const r = await recarregaDet();
+      if (!r.ok) { erro = r.erro; sel = null; desenhaDir(); desenhaLista(); marca(); return; }
+      desenhaLista(); desenhaDir(); marca(); await buscaNovas(true);
+      tick = setInterval(() => { if (!root.isConnected) { stop(); clearInterval(tickLista); return; } if (!document.hidden) buscaNovas(false); }, POLL_MSG);
+    }
+
+    // ---------- convite pelo link ----------
+    async function usaConvite() {
+      let c = ''; try { c = (window.PR_LINK && window.PR_LINK.param('convite')) || ''; } catch (e) { /* ignora */ }
+      if (!c) c = lerConviteGuardado();
+      if (!c) return null;
+      if (!codigoValido(c)) { guardaConvite(''); erro = 'Este link de convite não é válido.'; return null; }
+      const r = await chama('conv_entrar', { p_codigo: c.toLowerCase() });
+      guardaConvite('');
+      try { if (/convite=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#t=conversas'); } catch (e) { /* ignora */ }
+      if (!r.ok) { erro = r.erro; return null; }
+      aviso = r.d.entrou_agora ? `Você entrou na conversa "${r.d.nome}".` : `Você já participa da conversa "${r.d.nome}".`;
+      return r.d.id;
+    }
+
+    // ---------- início ----------
+    (async () => {
+      desenhaLista(); desenhaDir(); marca();
+      const entrou = await usaConvite();
+      await carregaLista();
+      if (entrou) await abre(entrou, true);
+      else if (lista.length === 1 && !erro) await abre(lista[0].id);
+      else desenhaDir();
+      tickLista = setInterval(() => { if (!root.isConnected) { clearInterval(tickLista); stop(); return; } if (!document.hidden) carregaLista(); }, POLL_LISTA);
+    })();
+  }
+};
+})();

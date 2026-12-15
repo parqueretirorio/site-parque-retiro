@@ -235,6 +235,13 @@ class SupabaseFalso:
                 r = psql("select pr_ler_colecoes()", self.db, 'authenticated', uid)
             elif fn == 'pr_gravar_colecao':
                 r = psql(f"select pr_gravar_colecao({lit(corpo['p_nome'])}, {int(corpo['p_versao_base'])}, {lit(corpo['p_dados'])}::jsonb)", self.db, 'authenticated', uid)
+            elif fn.startswith('conv_'):  # Conversas (migração 0033): chamada com argumentos nomeados, igual ao PostgREST
+                def _lit(v):
+                    if v is None: return 'null'
+                    if isinstance(v, bool): return 'true' if v else 'false'
+                    if isinstance(v, (int, float)): return str(v)
+                    return lit(str(v))
+                r = psql(f"select public.{fn}({', '.join(k + ' => ' + _lit(v) for k, v in (corpo or {}).items())})", self.db, 'authenticated', uid)
             elif fn == 'pr_pegar_envios':
                 r = psql("select pr_pegar_envios()", self.db, 'authenticated', uid)
             elif fn == 'pr_apagar_envios':

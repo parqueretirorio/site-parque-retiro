@@ -1736,6 +1736,49 @@ window.PR_AJUDA_CONTEUDO = {
    "atualizadoEm": "2026-11-02"
   },
   {
+   "id": "conversas",
+   "categoria": "comissoes",
+   "ordem": 13,
+   "titulo": "Conversas (privadas, com convite por link)",
+   "resumo": "Conversa privada entre membros, guardada no servidor do Parque, com resposta, reações e convite por link que passa pelo cadastro e login.",
+   "publico": "equipe",
+   "status": "publicado",
+   "palavras": [
+    "conversa",
+    "grupo",
+    "convite",
+    "link",
+    "mensagem",
+    "privacidade",
+    "abertura de escola"
+   ],
+   "onde": "**Comissões Parque Retiro › Conversas** (também no app CONecta Retiro).",
+   "secoes": {
+    "oQueE": "",
+    "finalidade": "",
+    "passos": [
+     "O administrador geral clica em **Nova conversa**, dá um nome (por exemplo, *2027 - Abertura de Escola*) e cria.",
+     "Em **Convite e pessoas**, clique em **Copiar convite** e envie o texto às pessoas (por exemplo, pelo WhatsApp).",
+     "Quem abrir o link entra por **cadastro e login**. Se ainda não tem conta, cria o cadastro e espera a aprovação em **Gestão de Responsáveis**. Depois de aprovada, a pessoa entra e cai direto na conversa.",
+     "Na conversa, escreva e envie com Enter (Shift + Enter pula a linha). Em **...** na mensagem você reage, responde ou apaga.",
+     "Para encerrar a entrada por link, use **Desativar convite**; **Gerar novo link** faz o link antigo deixar de valer."
+    ],
+    "exemplos": [],
+    "cuidados": [
+     "Só os membros leem e escrevem; quem não foi convidado não vê a conversa.",
+     "Não é criptografia ponta a ponta como a do WhatsApp: quem administra o servidor do Parque tem acesso técnico. Não use para assuntos que exijam sigilo absoluto.",
+     "Esta versão não tem anexos, áudio nem aviso no celular: as mensagens novas aparecem em poucos segundos com a conversa aberta.",
+     "Se a pessoa já tem conta aprovada, basta abrir o link logada. Quem criou também pode adicionar alguém pelo e-mail em **Convite e pessoas**."
+    ]
+   },
+   "imagens": [],
+   "relacionados": [
+    "grupos-discussao",
+    "reuniao-de-escola"
+   ],
+   "atualizadoEm": "2026-12-15"
+  },
+  {
    "id": "multiuso-gestao",
    "categoria": "comissoes",
    "ordem": 13,
@@ -3849,6 +3892,11 @@ window.PR_AJUDA_CONTEUDO = {
    "Rodas de Conversa",
    "Grupos por tema para conversar, votar e aprovar publicações.",
    "grupos-discussao"
+  ],
+  "aba.conversas": [
+   "Conversas",
+   "Conversa privada entre membros, com convite por link e mensagens guardadas no servidor.",
+   "conversas"
   ],
   "aba.multiuso": [
    "Multiuso",
