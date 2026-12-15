@@ -44,6 +44,8 @@ input[type=email], input[type=password], input[type=text], input[type=search] { 
 .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .cartao { position: relative; background: #fff; border: 2px solid var(--borda); border-radius: 18px; min-height: 7.5rem; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--texto); text-decoration: none; text-align: center; font-weight: 700; }
 .cartao i { font-size: 1.9rem; color: var(--azul); }
+.cartao-zap { background: var(--azul); border-color: var(--azul); color: #fff; box-shadow: 0 4px 14px rgba(29,74,122,.35); }
+.cartao-zap i { color: #fff; }
 .selo { position: absolute; top: 10px; right: 10px; background: var(--alerta); color: #fff; font-size: 0.8rem; border-radius: 14px; padding: 2px 10px; }
 .linha .selo { position: static; margin-left: auto; }
 

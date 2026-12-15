@@ -24,7 +24,7 @@ let me = null;
 // Mensagens do login vêm em português do adaptador; aqui viram o idioma do app.
 const traduzErro = m => /incorretos/.test(m) ? t('errCred') : /confirmar seu e-mail/.test(m) ? t('errConf') : /Sem conexão/.test(m) ? t('errRede') : /Muitas tentativas/.test(m) ? t('errMuitas') : m;
 
-const VERSAO = '1.7.3', DATA_VERSAO = '15/12/2026'; // ao publicar mudança no app: trocar aqui, em versao.json e em sw.js
+const VERSAO = '1.7.4', DATA_VERSAO = '15/12/2026'; // ao publicar mudança no app: trocar aqui, em versao.json e em sw.js
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ---------- Instalar o app e atualizações ---------- */
@@ -129,10 +129,11 @@ function inicio() {
     <h2>${t('equipe')}</h2>
     <div class="grade">
       ${botao('#agenda', 'fa-calendar-alt', t('agenda'), prox ? `<b class="selo">${prox}</b>` : '')}
-      ${botao('#biblioteca', 'fa-book-reader', t('biblioteca'))}
+      ${tabs.some(t => t[0] === 'conversas') ? `<a class="cartao cartao-zap" id="cartao-zap" href="${ferramenta('conversas')}"><i class="fas fa-comment-dots" aria-hidden="true"></i><span>${esc(I.aba('conversas', 'ZAP'))}</span></a>` : ''}
       ${tabs.some(t => t[0] === 'atividades') ? botao(ferramenta('atividades'), 'fa-calendar-check', t('atividades')) : ''}
-      ${tabs.some(t => t[0] === 'reuniao') ? botao(ferramenta('reuniao'), 'fa-users', t('reuniao')) : ''}
       ${tabs.some(t => t[0] === 'documentos') && DOC && DOC.darEncaminhamento ? (n => botao('#documentos/dar', 'fa-share-square', t('b2_dar'), n ? `<b class="selo">${n}</b>` : ''))(DOC.darEncaminhamento(db, hoje(), '').itens.length) : ''}
+      ${botao('#biblioteca', 'fa-book-reader', t('biblioteca'))}
+      ${tabs.some(t => t[0] === 'reuniao') ? botao(ferramenta('reuniao'), 'fa-users', t('reuniao')) : ''}
     </div>
     ${minhas.length ? `<h2>${t('minhas')}</h2><div class="lista">${minhas.map(t => linhaFerr(t, t[0] === 'users' && pend ? `<b class="selo">${pend}</b>` : '')).join('')}</div>` : ''}
     <a class="bt bt-claro" href="#areas"><i class="fas fa-th-large" aria-hidden="true"></i> ${t('todas')}</a>
@@ -141,6 +142,8 @@ function inicio() {
     ${rodape()}
   </main>`;
   desenhaAvisos(); ligaIdioma();
+  // ZAP: número de mensagens novas no cartão (só se houver servidor e conta aprovada; se falhar, o cartão fica sem número)
+  if ($('#cartao-zap') && SB && SB.rpc && SB.ligado && SB.ligado()) SB.rpc('conv_listar', {}).then(r => { const n = r && r.status === 200 && Array.isArray(r.corpo) ? r.corpo.reduce((x, c) => x + (c.nao_lidas || 0), 0) : 0; const el = $('#cartao-zap'); if (n && el && !el.querySelector('.selo')) el.insertAdjacentHTML('beforeend', `<b class="selo">${n}</b>`); }).catch(() => {});
   $('#sair').onclick = async () => { try { if (D.estadoSync().pendentes) await D.sincronizar(); } catch (e) { /* segue */ } await SB.sair(); sessionStorage.removeItem('pr_sess'); history.replaceState(null, '', location.pathname + location.search); location.reload(); };
 }
 

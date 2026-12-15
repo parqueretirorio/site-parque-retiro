@@ -30,7 +30,7 @@ async def main():
         ok(await pg.locator('#fe').count() == 1, "app abre na tela Entrar")
         ok(await pg.evaluate("!!document.querySelector('link[rel=manifest]')") and await pg.locator('#ajuda').is_visible(), "app instalável e com 'Preciso de ajuda' à vista")
         ok(await pg.locator('.instalar img').count() == 1 and 'Tenha o app no celular' in await pg.inner_text('.instalar'), "ao abrir o app aparece o aviso de instalar, com o ícone")
-        ok('versão 1.7.3' in await pg.inner_text('.versao'), "versão do app à vista")
+        ok('versão 1.7.4' in await pg.inner_text('.versao'), "versão do app à vista")
         await pg.screenshot(path=OUT + '/app-1-entrar.png', full_page=True)
         await pg.click('#fecha-instalar'); ok(await pg.locator('.instalar').count() == 0, "'Agora não' esconde o aviso de instalar")
         # aviso de atualização quando há versão nova publicada
@@ -41,7 +41,7 @@ async def main():
         await ctx.unroute('**/app/versao.json*')
         # página Entrar do site: ícone do app, versão e botão Baixar o app
         await pg.goto(B + '/login.html'); await pg.wait_for_function("document.getElementById('app-ver').textContent.includes('15/12/2026')")
-        ok(await pg.locator('#app-promo img').count() == 1 and 'Versão 1.7.3' in await pg.inner_text('#app-promo') and await pg.locator('#app-promo a[href="app/"]').count() == 1, "página Entrar do site mostra o app, a versão e 'Baixar o app'")
+        ok(await pg.locator('#app-promo img').count() == 1 and 'Versão 1.7.4' in await pg.inner_text('#app-promo') and await pg.locator('#app-promo a[href="app/"]').count() == 1, "página Entrar do site mostra o app, a versão e 'Baixar o app'")
         await pg.screenshot(path=OUT + '/app-0-login-site.png', full_page=True)
         await pg.goto(B + '/app/?servidor=1'); await pg.wait_for_selector('#fe')
         await pg.fill('#e', 'cida@x.com'); await pg.fill('#s', 'senhaCida123'); await pg.click('#be')
@@ -51,6 +51,10 @@ async def main():
         t = await pg.inner_text('#tela')
         ok('Olá, Leonidas!' in t and 'Minhas responsabilidades' in t and 'Para toda a equipe' in t, "Início do administrador")
         ok(await pg.locator('.linha:has-text("Gestão de Responsáveis") .selo').inner_text() == '1', "Início mostra 1 cadastro aguardando aprovação")
+        ordem = await pg.evaluate("[...document.querySelectorAll('.grade > a')].map(a => a.getAttribute('href') + (a.classList.contains('cartao-zap') ? '|zap' : ''))")
+        ok(len(ordem) >= 3 and ordem[0] == '#agenda' and ordem[1].endswith('#t=conversas|zap'), "ZAP em destaque no canto superior direito, ao lado de Avisos e agenda: " + str(ordem[:2]))
+        ok(ordem.index('#biblioteca') >= 2 and any('t=reuniao' in h and i >= 2 for i, h in enumerate(ordem)), "Biblioteca e Reunião de Escola desceram")
+        ok(await pg.evaluate("getComputedStyle(document.querySelector('.cartao-zap')).backgroundColor") == 'rgb(29, 74, 122)', "cartão do ZAP com fundo azul de destaque")
         await pg.screenshot(path=OUT + '/app-2-inicio.png', full_page=True)
 
         # dados para a biblioteca e a agenda
