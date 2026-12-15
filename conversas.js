@@ -1,4 +1,4 @@
-// Conversas (área restrita e app CONecta Retiro): conversa privada entre membros, com mensagens que se juntam entre pessoas.
+// ZAP (antes "Conversas"; o id interno continua `conversas`) — área restrita e app CONecta Retiro: conversa privada entre membros, com mensagens que se juntam entre pessoas.
 // Diferente das "Rodas de Conversa" (grupos.js, dados no navegador), aqui TUDO fica no servidor (Supabase, migração 0033):
 //  - só os membros leem e escrevem (a regra está no banco, não só na tela);
 //  - entrada por link de convite: o link passa pelo cadastro/login e, depois de aprovado, abre direto na conversa;
@@ -20,7 +20,7 @@ window.PR_CONVERSAS = {
     const { esc } = H;
     const SB = window.PR_SUPABASE;
     if (!SB || !SB.ligado || !SB.ligado()) {
-      root.innerHTML = '<p class="tip-box" role="status">As Conversas guardam as mensagens no servidor do Parque e só funcionam com o servidor ligado. Neste modo de teste (sem servidor) elas não ficam disponíveis.</p>';
+      root.innerHTML = '<p class="tip-box" role="status">O ZAP guarda as mensagens no servidor do Parque e só funciona com o servidor ligado. Neste modo de teste (sem servidor) ele não fica disponível.</p>';
       return;
     }
     let lista = [], sel = null, det = null, msgs = [], mats = [], aba = 'conversa', ate = 0, cita = null, painel = false, aviso = '', erro = '', criando = false, busy = false;
@@ -107,7 +107,7 @@ window.PR_CONVERSAS = {
         const rg = await chama('push_registrar', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_agente: String(navigator.userAgent || '').slice(0, 200) });
         if (!rg.ok) { pushMsg = rg.erro; return desenhaPush(); }
         pushEst = 'ligado'; pushMsg = '';
-        try { await r.showNotification('Avisos ligados', { body: 'Você será avisado quando chegar mensagem nova nas Conversas.', tag: 'conv-teste' }); } catch (e) { /* o aviso de teste é opcional */ }
+        try { await r.showNotification('Avisos ligados', { body: 'Você será avisado quando chegar mensagem nova no ZAP.', tag: 'conv-teste' }); } catch (e) { /* o aviso de teste é opcional */ }
       } catch (e) { pushMsg = 'Não foi possível ligar os avisos neste aparelho.'; }
       desenhaPush();
     }
@@ -119,7 +119,7 @@ window.PR_CONVERSAS = {
     // ---------- lista (esquerda) ----------
     function desenhaLista() {
       const nova = ehAdminGeral ? `<button type="button" class="btn-visit" id="cv-novo"><i class="fas fa-plus-circle" aria-hidden="true"></i> ${criando ? 'Fechar' : 'Nova conversa'}</button>` : '';
-      $('#cv-esq').innerHTML = `<div class="rc-esq-cab"><h3><i class="fas fa-comment-dots" aria-hidden="true"></i> Conversas</h3>${nova}</div><div class="cv-push" id="cv-push"></div>`
+      $('#cv-esq').innerHTML = `<div class="rc-esq-cab"><h3><i class="fas fa-comment-dots" aria-hidden="true"></i> ZAP</h3>${nova}</div><div class="cv-push" id="cv-push"></div>`
         + (lista.length ? `<ul class="rc-lista">${lista.map(c => `<li><button type="button" class="rc-item${c.id === sel ? ' on' : ''}" data-abre="${c.id}"${c.id === sel ? ' aria-current="true"' : ''}><span class="rc-av" aria-hidden="true">${esc(iniciais(c.nome))}</span><span class="rc-meio"><strong>${esc(c.nome)}</strong><small>${c.ultima ? esc((c.ultima.eu ? 'Você: ' : String(c.ultima.nome || '').split(' ')[0] + ': ') + String(c.ultima.texto || '').replace(/\s+/g, ' ')) : esc(c.descricao || 'Ainda sem mensagens')}</small></span><span class="rc-lado">${c.ultima ? `<small>${esc(horaCurta(c.ultima.em))}</small>` : ''}${c.nao_lidas ? `<span class="rc-n" aria-label="${c.nao_lidas} mensagem(ns) nova(s)">${c.nao_lidas}</span>` : ''}</span></button></li>`).join('')}</ul>`
           : '<p class="vazio" style="padding:12px">Você ainda não participa de nenhuma conversa. Abra um link de convite para entrar.</p>');
       const bn = $('#cv-novo'); if (bn) bn.onclick = () => { criando = !criando; sel = null; painel = false; desenhaDir(); desenhaLista(); marca(); };
@@ -133,7 +133,7 @@ window.PR_CONVERSAS = {
       const dir = $('#cv-dir');
       const topo = `${aviso ? `<p class="tip-box" role="status">${esc(aviso)}</p>` : ''}${erro ? `<p class="form-erro" role="alert">${esc(erro)}</p>` : ''}`;
       if (criando) {
-        dir.innerHTML = `<p style="margin:12px"><button type="button" class="btn-visit rc-voltar" id="cv-volta"><i class="fas fa-arrow-left" aria-hidden="true"></i> Conversas</button></p>${topo}
+        dir.innerHTML = `<p style="margin:12px"><button type="button" class="btn-visit rc-voltar" id="cv-volta"><i class="fas fa-arrow-left" aria-hidden="true"></i> ZAP</button></p>${topo}
           <form id="cv-f" class="form-reserva" style="margin:0 12px 12px" novalidate><h4>Nova conversa</h4>
           <div class="form-row"><label for="cv-n">Nome *</label><input id="cv-n" maxlength="80" placeholder="Ex.: 2027 - Abertura de Escola"></div>
           <div class="form-row"><label for="cv-d">Sobre o que é</label><input id="cv-d" maxlength="300"></div>
@@ -150,11 +150,11 @@ window.PR_CONVERSAS = {
         return;
       }
       if (!sel || !det) {
-        dir.innerHTML = `${topo}<div class="rc-vazio"><i class="fas fa-comments" aria-hidden="true"></i><h3>Conversas</h3><p>Escolha uma conversa ao lado. Só participam as pessoas convidadas: mensagens, respostas e reações ficam guardadas no servidor do Parque.</p></div>`;
+        dir.innerHTML = `${topo}<div class="rc-vazio"><i class="fas fa-comments" aria-hidden="true"></i><h3>ZAP</h3><p>Escolha uma conversa ao lado. Só participam as pessoas convidadas: mensagens, respostas e reações ficam guardadas no servidor do Parque.</p></div>`;
         return;
       }
       dir.innerHTML = `<header class="rc-cab"><button type="button" class="btn-visit rc-voltar" id="cv-volta" aria-label="Voltar para a lista de conversas"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><span class="rc-av" aria-hidden="true">${esc(iniciais(det.nome))}</span><div class="rc-cab-t"><h3>${esc(det.nome)}</h3><small>${det.membros.length} pessoa(s)${det.descricao ? ' · ' + esc(det.descricao) : ''}</small></div>
-        <button type="button" class="btn-visit cv-aj" id="cv-ajuda" style="margin-left:auto" aria-label="Como usar as Conversas" aria-expanded="${boasAberto}" title="Como usar"><strong aria-hidden="true">?</strong></button>
+        <button type="button" class="btn-visit cv-aj" id="cv-ajuda" style="margin-left:auto" aria-label="Como usar o ZAP" aria-expanded="${boasAberto}" title="Como usar"><strong aria-hidden="true">?</strong></button>
         <button type="button" class="btn-visit" id="cv-pessoas" aria-expanded="${painel}"><i class="fas fa-user-friends" aria-hidden="true"></i> <span class="cv-lg">Convite e pessoas</span><span class="cv-sm">Pessoas</span></button></header>
         ${topo}
         <div id="cv-boas-slot"></div>
@@ -284,7 +284,7 @@ window.PR_CONVERSAS = {
         <ul class="rc-lista">${det.membros.map(m => `<li style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="rc-av" style="width:30px;height:30px;font-size:.75rem" aria-hidden="true">${esc(iniciais(m.nome))}</span><span style="flex:1">${esc(m.nome || 'Pessoa')}${m.papel === 'admin' ? ' <small>(administra)</small>' : ''}${m.eu ? ' <small>(você)</small>' : ''}</span>${(admin && !m.eu) || m.eu ? `<button type="button" class="btn-visit" data-sai="${m.id}">${m.eu ? 'Sair da conversa' : 'Remover'}</button>` : ''}</li>`).join('')}</ul></div>`;
       const ok = $('#cv-copia-ok');
       const cp = $('#cv-copia'); if (cp) cp.onclick = async () => {
-        const txt = `Convite para a conversa "${det.nome}" no CONecta Retiro (Parque de Estudo e Reflexão Retiro).\n\nComo entrar:\n1. Toque no link abaixo.\n2. Crie a sua conta (ou entre, se já tem) e confirme o e-mail que chegar.\n3. Aguarde o administrador aprovar o cadastro. Depois de aprovado, abra o link de novo: a conversa abre sozinha.\n4. No celular, instale o app (Android: Chrome > Instalar app; iPhone: Safari > Compartilhar > Adicionar à Tela de Início) e, em Conversas, ative os avisos.\n\nLink: ${url}\n\nA conversa é privada, mas não tem a criptografia do WhatsApp. Dúvidas: Central de Ajuda, artigo "Conversas".`;
+        const txt = `Convite para a conversa "${det.nome}" no ZAP do CONecta Retiro (Parque de Estudo e Reflexão Retiro).\n\nComo entrar:\n1. Toque no link abaixo.\n2. Crie a sua conta (ou entre, se já tem) e confirme o e-mail que chegar.\n3. Aguarde o administrador aprovar o cadastro. Depois de aprovado, abra o link de novo: a conversa abre sozinha.\n4. No celular, instale o app (Android: Chrome > Instalar app; iPhone: Safari > Compartilhar > Adicionar à Tela de Início) e, no ZAP, ative os avisos.\n\nLink: ${url}\n\nA conversa é privada, mas não tem a criptografia do WhatsApp. Dúvidas: Central de Ajuda, artigo "ZAP".`;
         try { await navigator.clipboard.writeText(txt); ok.textContent = 'Convite copiado.'; } catch (e) { const l = $('#cv-link'); l.select(); ok.textContent = 'Copie o link do campo acima (Ctrl+C).'; }
       };
       const at = $('#cv-ativo'); if (at) at.onclick = async () => { const r = await chama('conv_convite', { p_id: sel, p_ativo: !det.convite_ativo }); if (r.ok) { det = r.d; desenhaPainel(); } else ok.textContent = r.erro; };

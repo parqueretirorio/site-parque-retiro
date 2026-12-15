@@ -1,4 +1,4 @@
-// Função de servidor do Supabase: avisa no celular (Web Push) quando chega mensagem nova nas Conversas.
+// Função de servidor do Supabase: avisa no celular (Web Push) quando chega mensagem nova no ZAP.
 // Instalação: nome `push-conversas`, com "Verify JWT" DESLIGADO (quem chama é o gatilho do banco, migração 0034).
 // Segurança:
 //  - só avisa por `mensagem_id` existente e ainda não avisada (a marca `avisado_em` é gravada antes de enviar: no máximo 1 aviso por mensagem);
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     const alvos = sub.data || [];
 
     webpush.setVapidDetails('mailto:parqueretirorio@gmail.com', k.publica, k.privada);
-    const carga = JSON.stringify({ titulo: (cv.data?.nome as string) || 'Conversas', texto: 'Nova mensagem', tag: 'conv-' + conversa_id, conversa: conversa_id });
+    const carga = JSON.stringify({ titulo: (cv.data?.nome as string) || 'ZAP', texto: 'Nova mensagem', tag: 'conv-' + conversa_id, conversa: conversa_id });
     let enviados = 0, removidos = 0, falhas = 0;
     await Promise.all(alvos.map(async (s: any) => {
       try {

@@ -1734,11 +1734,12 @@
    "id": "conversas",
    "categoria": "comissoes",
    "ordem": 13,
-   "titulo": "Conversas (privadas, com convite por link)",
+   "titulo": "ZAP (conversas privadas, com convite por link)",
    "resumo": "Conversa privada entre membros, guardada no servidor do Parque, com resposta, reações, aba de Materiais (links) e convite por link que passa pelo cadastro e login.",
    "publico": "equipe",
    "status": "publicado",
    "palavras": [
+    "zap",
     "conversa",
     "grupo",
     "convite",
@@ -1747,7 +1748,7 @@
     "privacidade",
     "abertura de escola"
    ],
-   "onde": "**Comissões Parque Retiro › Conversas** (também no app CONecta Retiro).",
+   "onde": "**Comissões Parque Retiro › ZAP** (também no app CONecta Retiro). Antes se chamava \"Conversas\".",
    "secoes": {
     "oQueE": "",
     "finalidade": "",
@@ -3530,7 +3531,7 @@
   },
   {
    "id": "aba.conversas",
-   "titulo": "Conversas",
+   "titulo": "ZAP",
    "texto": "Conversa privada entre membros, com convite por link e mensagens guardadas no servidor.",
    "artigo": "conversas"
   },

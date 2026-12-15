@@ -1,7 +1,7 @@
 {
-  "versao": "1.7.2",
+  "versao": "1.7.3",
   "data": "2026-12-15",
   "novidades": [
-    "Conversas: guia \"Como usar\" dentro da conversa (botão ?), aviso na tela de entrada para quem chega por convite e Conversas na ajuda do app"
+    "A ferramenta Conversas agora se chama ZAP. As conversas, os convites e os avisos continuam os mesmos"
   ]
 }

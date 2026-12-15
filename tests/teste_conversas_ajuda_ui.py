@@ -50,6 +50,8 @@ async def main():
         await pg.wait_for_selector('#cv-novo', timeout=8000)
         await pg.click('#cv-novo'); await pg.fill('#cv-n', 'Grupo de teste'); await pg.click('#cv-f button.btn-large')
         await pg.wait_for_selector('#cv-boas', timeout=8000)
+        ok((await pg.inner_text('#cv-esq h3')).strip() == 'ZAP', 'a ferramenta se chama ZAP na lista')
+        ok('ZAP' in await pg.inner_text('#cv-ajuda') or await pg.get_attribute('#cv-ajuda', 'aria-label') == 'Como usar o ZAP', 'o botão de ajuda fala em ZAP')
         ok('Materiais' in await pg.inner_text('#cv-boas') and 'criptografia' in await pg.inner_text('#cv-boas'), 'na primeira vez o cartão "Como usar" abre sozinho (Materiais, avisos, privacidade)')
         ok(await pg.locator('#cv-boas a[href$="ajuda-area-restrita.html?a=conversas"]').count() == 1, 'o cartão leva ao artigo "Conversas" da Central de Ajuda')
         await pg.click('#cv-boas-ok'); await pg.wait_for_function("!document.getElementById('cv-boas')", timeout=4000)
@@ -64,12 +66,13 @@ async def main():
         await pg.click('#cv-pessoas'); await pg.wait_for_selector('#cv-copia')
         await pg.click('#cv-copia'); await pg.wait_for_function("document.getElementById('cv-copia-ok').textContent.length > 0")
         copiado = await pg.evaluate("navigator.clipboard.readText()")
+        ok('no ZAP do CONecta Retiro' in copiado and 'artigo "ZAP"' in copiado, 'mensagem pronta usa o nome ZAP')
         ok('Aguarde o administrador aprovar' in copiado and '#t=conversas&convite=' in copiado and 'Adicionar à Tela de Início' in copiado, 'mensagem pronta traz o passo a passo, a aprovação, o app e o link')
         ok(not erros, 'sem erros de JavaScript (conversa): ' + str(erros)); await cx.close()
 
         # 4) guia do app
         guia = open(os.path.join(SITE, 'app', 'ajuda-app.js'), encoding='utf-8').read()
-        ok(guia.count("['conversas', 'fa-comment-dots'") == 2, 'o guia do app tem "Conversas" em português e espanhol')
+        ok(guia.count("['conversas', 'fa-comment-dots', 'ZAP:") == 2, 'o guia do app tem "ZAP" em português e espanhol')
         c = json.load(open(os.path.join(SITE, 'ajuda', 'conteudo.json'), encoding='utf-8'))
         a = [x for x in c['artigos'] if x['id'] == 'conversas']
         ok(len(a) == 1 and any('Avisos no celular' in str(x) for x in a), 'ajuda/conteudo.json (ajuda do app) traz o artigo Conversas atualizado, com os avisos')
