@@ -61,6 +61,7 @@ const GUIA = {
     ['conversas', 'fa-comment-dots', 'ZAP: grupo privado e avisos', 'Conversa privada entre as pessoas convidadas, com respostas, reações e uma aba Materiais para os links de arquivos, fotos e vídeos do grupo.', [
       'Abra o <b>link de convite</b> que você recebeu, crie a conta (ou entre) e aguarde a aprovação do administrador. Depois de aprovada, abra o link de novo: a conversa abre sozinha.',
       'Escreva na caixa de baixo e toque no avião. Toque no <b>⋯</b> da mensagem para responder, reagir ou apagar a sua.',
+      'Digite <b>@</b> para citar alguém. Embaixo da sua mensagem aparece <b>Visto por</b>. No botão <b>+</b> você cria uma <b>enquete</b> ou pede <b>confirmação de presença</b>; toque numa opção para votar.',
       'Na aba <b>Materiais</b> ficam os links do grupo (Drive, YouTube...). Qualquer pessoa pode juntar um link.',
       'Para receber aviso no celular, toque em <b>Ativar avisos neste aparelho</b> na lista de conversas e aceite as notificações. No iPhone, instale antes o app na Tela de Início.'], 'A conversa é privada, mas não tem a criptografia do WhatsApp: não escreva senhas nem dados sensíveis.', 'conversas conversa grupo convite avisos notificacao materiais mensagem'],
     ['agenda', 'fa-calendar-alt', 'Avisos, agenda e biblioteca', 'Duas telas feitas para o celular, para consultar rápido.', [
@@ -107,6 +108,7 @@ const GUIA = {
     ['conversas', 'fa-comment-dots', 'ZAP: grupo privado y avisos', 'Conversación privada entre las personas invitadas, con respuestas, reacciones y una pestaña Materiales para los enlaces de archivos, fotos y videos del grupo.', [
       'Abre el <b>enlace de invitación</b> que recibiste, crea la cuenta (o entra) y espera la aprobación del administrador. Una vez aprobada, abre el enlace otra vez: la conversación se abre sola.',
       'Escribe en la caja de abajo y toca el avión. Toca el <b>⋯</b> del mensaje para responder, reaccionar o borrar el tuyo.',
+      'Escribe <b>@</b> para citar a alguien. Debajo de tu mensaje aparece <b>Visto por</b>. Con el botón <b>+</b> creas una <b>encuesta</b> o pides <b>confirmación de asistencia</b>; toca una opción para votar.',
       'En la pestaña <b>Materiales</b> están los enlaces del grupo (Drive, YouTube...). Cualquier persona puede agregar un enlace.',
       'Para recibir avisos en el celular, toca <b>Ativar avisos neste aparelho</b> en la lista de conversaciones y acepta las notificaciones. En iPhone, instala antes la app en la pantalla de inicio.'], 'La conversación es privada, pero no tiene el cifrado de WhatsApp: no escribas contraseñas ni datos sensibles.', 'conversaciones conversacion grupo invitacion avisos notificaciones materiales mensaje'],
     ['agenda', 'fa-calendar-alt', 'Avisos, agenda y biblioteca', 'Dos pantallas hechas para el celular, para consultar rápido.', [

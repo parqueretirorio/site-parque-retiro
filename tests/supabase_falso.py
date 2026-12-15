@@ -240,6 +240,7 @@ class SupabaseFalso:
                     if v is None: return 'null'
                     if isinstance(v, bool): return 'true' if v else 'false'
                     if isinstance(v, (int, float)): return str(v)
+                    if isinstance(v, list): return lit('{' + ','.join('"' + str(x).replace('"', '\\"') + '"' for x in v) + '}')  # vetor (uuid[] ou text[]): literal de matriz
                     return lit(str(v))
                 r = psql(f"select public.{fn}({', '.join(k + ' => ' + _lit(v) for k, v in (corpo or {}).items())})", self.db, 'authenticated', uid)
             elif fn == 'pr_pegar_envios':

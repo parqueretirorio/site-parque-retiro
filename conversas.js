@@ -28,6 +28,7 @@ window.PR_CONVERSAS = {
     const CHAVE_BOAS = 'pr_conv_boas';
     const boasVisto = () => { try { return !!localStorage.getItem(CHAVE_BOAS); } catch (e) { return false; } };
     let boasAberto = !boasVisto();
+    const mencSel = new Map(); let formAberto = null, membrosEm = 0;
     const p2 = x => String(x).padStart(2, '0');
     const hora = s => { const d = new Date(s); return isNaN(d) ? '' : p2(d.getHours()) + ':' + p2(d.getMinutes()); };
     const horaCurta = s => { const d = new Date(s); if (isNaN(d)) return ''; return d.toDateString() === new Date().toDateString() ? hora(s) : p2(d.getDate()) + '/' + p2(d.getMonth() + 1); };
@@ -162,8 +163,11 @@ window.PR_CONVERSAS = {
         <div class="tabs sub rc-abas" role="tablist" aria-label="Partes da conversa"><button type="button" class="tab-btn${aba === 'conversa' ? ' active' : ''}" role="tab" aria-selected="${aba === 'conversa'}" id="cv-ab-c"><i class="fas fa-comments" aria-hidden="true"></i> Conversa</button><button type="button" class="tab-btn${aba === 'materiais' ? ' active' : ''}" role="tab" aria-selected="${aba === 'materiais'}" id="cv-ab-m"><i class="fas fa-folder-open" aria-hidden="true"></i> Materiais</button></div>
         <div id="cv-conv" class="cv-conv"${aba === 'conversa' ? '' : ' hidden'}>
         <div class="rc-msgs" id="cv-msgs" tabindex="0" aria-label="Mensagens da conversa" aria-live="polite"></div>
-        <form id="cv-comp" class="rc-comp" novalidate><div id="cv-cita"></div>
-          <div class="rc-comp-lin"><textarea id="cv-t" rows="1" maxlength="4000" placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea>
+        <div id="cv-form-slot"></div>
+        <form id="cv-comp" class="rc-comp" novalidate><div id="cv-cita"></div><div id="cv-sug" class="cv-sug" role="listbox" aria-label="Pessoas para citar" hidden></div>
+          <div class="rc-comp-lin"><span class="cv-plus-w"><button type="button" class="btn-visit cv-plus" id="cv-plus" aria-label="Criar enquete ou confirmação de presença" aria-expanded="false"><strong aria-hidden="true">+</strong></button>
+            <span class="cv-menu" id="cv-menu" hidden><button type="button" class="btn-visit" data-novo="enquete">Enquete</button><button type="button" class="btn-visit" data-novo="presenca">Confirmar presença</button></span></span>
+          <textarea id="cv-t" rows="1" maxlength="4000" placeholder="Escreva uma mensagem… (@ para citar)" aria-label="Mensagem"></textarea>
           <button class="rc-env" aria-label="Enviar mensagem"><i class="fas fa-paper-plane" aria-hidden="true"></i></button></div>
           <p class="form-erro" id="cv-er" role="alert" hidden></p></form></div>
         <div id="cv-mat" class="cv-mat"${aba === 'materiais' ? '' : ' hidden'}></div>`;
@@ -174,17 +178,84 @@ window.PR_CONVERSAS = {
       $('#cv-ab-c').onclick = () => trocaAba('conversa'); $('#cv-ab-m').onclick = () => trocaAba('materiais');
       const t = $('#cv-t');
       t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#cv-comp').requestSubmit ? $('#cv-comp').requestSubmit() : envia(); } });
-      t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; });
+      t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; sugere(); });
+      t.addEventListener('keyup', e => { if (e.key !== 'Enter') sugere(); }); t.addEventListener('blur', () => setTimeout(() => { const b = $('#cv-sug'); if (b) b.hidden = true; }, 200));
+      $('#cv-plus').onclick = () => { const mn = $('#cv-menu'); mn.hidden = !mn.hidden; $('#cv-plus').setAttribute('aria-expanded', !mn.hidden); };
+      root.querySelectorAll('[data-novo]').forEach(b => b.onclick = () => { $('#cv-menu').hidden = true; $('#cv-plus').setAttribute('aria-expanded', 'false'); formAberto = b.dataset.novo; desenhaForm(); });
+      desenhaForm();
       $('#cv-comp').onsubmit = e => { e.preventDefault(); envia(); };
       if (painel) desenhaPainel();
       desenhaCita(); desenhaMsgs(true); if (aba === 'materiais') carregaMats();
     }
+
+
+    // ---------- @menção: lista de pessoas da conversa ao digitar @ ----------
+    const semAcento = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    function sugere() {
+      const t = $('#cv-t'), box = $('#cv-sug'); if (!t || !box || !det) return;
+      const m = /(^|\s)@([^\s@]*)$/.exec(t.value.slice(0, t.selectionStart));
+      if (!m) { box.hidden = true; return; }
+      if (Date.now() - membrosEm > 20000) { membrosEm = Date.now(); recarregaDet().then(() => sugere()); }
+      const q = semAcento(m[2]);
+      const l = (det.membros || []).filter(x => !x.eu && x.nome && semAcento(x.nome).includes(q)).slice(0, 6);
+      if (!l.length) { box.hidden = true; return; }
+      box.innerHTML = l.map(x => `<button type="button" role="option" data-men="${esc(x.id)}">${esc(x.nome)}</button>`).join(''); box.hidden = false;
+      box.querySelectorAll('[data-men]').forEach(b => b.onmousedown = ev => { ev.preventDefault(); const x = l.find(y => y.id === b.dataset.men); if (!x) return;
+        const pos = t.selectionStart, antes = t.value.slice(0, pos).replace(/@[^\s@]*$/, '@' + x.nome + ' ');
+        t.value = antes + t.value.slice(pos); mencSel.set(x.id, x.nome); box.hidden = true; t.focus(); t.selectionStart = t.selectionEnd = antes.length; });
+    }
+
+    // ---------- enquete e confirmação de presença (formulário acima do campo de escrever) ----------
+    function desenhaForm() {
+      const el = $('#cv-form-slot'); if (!el) return;
+      if (!formAberto) { el.innerHTML = ''; return; }
+      const pres = formAberto === 'presenca';
+      el.innerHTML = `<form class="tip-box cv-form" id="cv-nf" novalidate><strong>${pres ? 'Confirmar presença' : 'Nova enquete'}</strong>
+        <div class="form-row"><label for="cv-nf-p">${pres ? 'Qual é o compromisso? *' : 'Pergunta *'}</label><input id="cv-nf-p" maxlength="200" placeholder="${pres ? 'Ex.: Encontro de 20/12' : 'Ex.: Qual horário é melhor?'}"></div>
+        ${pres ? '<div class="form-row"><label for="cv-nf-q">Quando (opcional)</label><input id="cv-nf-q" maxlength="120" placeholder="Ex.: sábado, 9h"></div><p><small>As respostas serão: Presencial, Virtual, Ainda não sei e Não vou.</small></p>'
+        : `<div id="cv-nf-ops">${[1, 2].map(i => `<div class="form-row"><label for="cv-nf-o${i}">Opção ${i} *</label><input id="cv-nf-o${i}" class="cv-nf-o" maxlength="80"></div>`).join('')}</div><p><button type="button" class="btn-visit" id="cv-nf-mais">Adicionar opção</button></p>`}
+        <p class="form-erro" id="cv-nf-er" role="alert" hidden></p>
+        <p class="rc-acoes" style="justify-content:flex-start"><button class="btn-visit" id="cv-nf-ok">Enviar</button><button type="button" class="btn-visit" id="cv-nf-x">Cancelar</button></p></form>`;
+      $('#cv-nf-x').onclick = () => { formAberto = null; desenhaForm(); };
+      const mais = $('#cv-nf-mais'); if (mais) mais.onclick = () => { const n = root.querySelectorAll('.cv-nf-o').length; if (n >= 6) return; $('#cv-nf-ops').insertAdjacentHTML('beforeend', `<div class="form-row"><label for="cv-nf-o${n + 1}">Opção ${n + 1}</label><input id="cv-nf-o${n + 1}" class="cv-nf-o" maxlength="80"></div>`); if (n + 1 >= 6) mais.hidden = true; };
+      $('#cv-nf').onsubmit = async ev => {
+        ev.preventDefault(); if (busy) return; const er = $('#cv-nf-er');
+        const perg = $('#cv-nf-p').value.trim(), ops = [...root.querySelectorAll('.cv-nf-o')].map(i => i.value.trim()).filter(Boolean);
+        if (!perg) { er.textContent = 'Escreva ' + (pres ? 'o compromisso.' : 'a pergunta.'); er.hidden = false; return; }
+        if (!pres && ops.length < 2) { er.textContent = 'Escreva pelo menos 2 opções.'; er.hidden = false; return; }
+        busy = true; const r = await chama('conv_enquete', { p_id: sel, p_pergunta: perg, p_opcoes: pres ? [] : ops, p_tipo: formAberto, p_quando: pres ? ($('#cv-nf-q').value.trim()) : '' }); busy = false;
+        if (!r.ok) { er.textContent = r.erro; er.hidden = false; return; }
+        formAberto = null; desenhaForm(); await buscaNovas(true);
+      };
+      const f = $('#cv-nf-p'); if (f) f.focus();
+    }
+    async function vota(id, o, jaVotou) { const r = await chama('conv_votar', { p_msg: id, p_opcao: jaVotou ? null : o }); if (r.ok) await buscaNovas(false); else { erro = r.erro; desenhaDir(); } }
 
     function desenhaCita() {
       const c = $('#cv-cita'); if (!c) return;
       const m = cita && msgs.find(x => x.id === cita);
       c.innerHTML = m ? `<p class="tip-box rc-resp">Respondendo a ${esc(m.nome)}: ${esc(String(m.texto).slice(0, 100))} <button type="button" class="btn-visit" id="cv-x">Cancelar resposta</button></p>` : '';
       const x = $('#cv-x'); if (x) x.onclick = () => { cita = null; desenhaCita(); };
+    }
+
+
+    // texto com as pessoas citadas em destaque (só as que o servidor registrou como citadas)
+    function textoHtml(m) {
+      let h = esc(m.texto);
+      (m.citados || []).map(id => (det && det.membros || []).find(x => x.id === id)).filter(x => x && x.nome).forEach(x => { h = h.split('@' + esc(x.nome)).join('<span class="cv-men">@' + esc(x.nome) + '</span>'); });
+      return h;
+    }
+    // "visto por": só quem escreveu vê
+    function vistoHtml(m) {
+      const l = m.lidos || [];
+      const t = !l.length ? 'Enviada' : 'Visto por ' + (l.length <= 2 ? l.map(n => String(n).split(' ')[0]).join(', ') : l.slice(0, 2).map(n => String(n).split(' ')[0]).join(', ') + ' e mais ' + (l.length - 2));
+      return `<span class="rc-visto" title="${esc(l.join(', '))}"> · ${esc(t)}</span>`;
+    }
+    function enqueteHtml(m) {
+      const q = m.enquete, pres = m.tipo === 'presenca', tot = q.total || 0;
+      return `<div class="cv-enq"><strong>${pres ? 'Confirmação de presença' : 'Enquete'}</strong><p class="rc-txt">${esc(q.pergunta)}</p>${q.quando ? `<small>${esc(q.quando)}</small>` : ''}
+        ${(q.opcoes || []).map((o, i) => `<button type="button" class="cv-op${o.eu ? ' on' : ''}" data-voto="${m.id}" data-o="${i}" data-eu="${o.eu ? 1 : 0}" aria-pressed="${o.eu}" aria-label="${esc(o.t)}: ${o.n} voto(s)${o.eu ? ', seu voto' : ''}"><span class="cv-op-b" style="width:${tot ? Math.round(o.n * 100 / tot) : 0}%"></span><span class="cv-op-t">${esc(o.t)}</span><span class="cv-op-n">${o.n}</span></button>${o.quem && o.quem.length ? `<small class="cv-quem">${esc(o.quem.join(', '))}</small>` : ''}`).join('')}
+        <small>${tot} ${tot === 1 ? 'resposta' : 'respostas'}. Toque na opção para votar; toque de novo para tirar o voto.</small></div>`;
     }
 
     function bolha(m, ant) {
@@ -194,23 +265,24 @@ window.PR_CONVERSAS = {
       const chips = REACOES.filter(r => rs[r]).map(r => `<button type="button" class="rc-chip${rs[r].eu ? ' on' : ''}" data-re="${m.id}" data-r="${r}" aria-label="Reação ${r}, ${rs[r].n}">${r} ${rs[r].n}</button>`).join('');
       const podeApagar = !m.apagada && (m.eu || (det && det.eu_admin));
       const mais = m.apagada ? '' : `<details class="rc-mais"><summary aria-label="Mais ações" title="Reagir, responder ou apagar"><span aria-hidden="true">⋯</span></summary><span class="rc-acoes">${REACOES.map(r => `<button type="button" class="rc-chip" data-re="${m.id}" data-r="${r}" aria-label="Reagir ${r}">${r}</button>`).join('')}<button type="button" class="btn-visit" data-resp="${m.id}">Responder</button>${podeApagar ? `<button type="button" class="btn-visit" data-ap="${m.id}">Apagar</button>` : ''}</span></details>`;
-      return `${dia}<div class="rc-linha${m.eu ? ' rc-eu' : ''}"><div class="rc-b">
+      return `${dia}<div class="rc-linha${m.eu ? ' rc-eu' : ''}${m.eu_citado ? ' rc-citado' : ''}"><div class="rc-b">
         ${m.eu ? '' : `<strong class="rc-nome">${esc(m.nome || 'Pessoa')}</strong>`}
         ${m.resposta ? `<blockquote class="rc-cit"><small>${esc(m.resposta.nome || '')}: ${esc(m.resposta.texto || 'mensagem apagada')}</small></blockquote>` : ''}
-        <p class="rc-txt">${m.apagada ? '<em>Mensagem apagada.</em>' : esc(m.texto)}</p>
-        <span class="rc-hora">${esc(hora(m.em))}</span>
+        ${m.apagada ? '<p class="rc-txt"><em>Mensagem apagada.</em></p>' : m.enquete ? enqueteHtml(m) : `<p class="rc-txt">${textoHtml(m)}</p>`}
+        <span class="rc-hora">${esc(hora(m.em))}</span>${m.eu && !m.apagada ? vistoHtml(m) : ''}
         ${chips ? `<span class="rc-chips">${chips}</span>` : ''}${mais}</div></div>`;
     }
 
     function desenhaMsgs(forca) {
       const el = $('#cv-msgs'); if (!el) return;
-      const a = JSON.stringify(msgs.map(m => [m.id, m.seq]));
+      const a = JSON.stringify(msgs.map(m => [m.id, m.seq, m.lidos ? m.lidos.length : -1]));
       if (!forca && a === assin) return; assin = a;
       const perto = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
       el.innerHTML = msgs.length ? msgs.map((m, i) => bolha(m, msgs[i - 1])).join('') : '<p class="vazio">Nenhuma mensagem ainda. Comece a conversa.</p>';
       el.querySelectorAll('[data-re]').forEach(b => b.onclick = () => reage(b.dataset.re, b.dataset.r));
       el.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => { cita = b.dataset.resp; desenhaCita(); const t = $('#cv-t'); if (t) t.focus(); });
       el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => apaga(b.dataset.ap));
+      el.querySelectorAll('[data-voto]').forEach(b => b.onclick = () => vota(b.dataset.voto, Number(b.dataset.o), b.dataset.eu === '1'));
       if (forca || perto) el.scrollTop = el.scrollHeight;
     }
 
@@ -301,9 +373,10 @@ window.PR_CONVERSAS = {
     // ---------- ações ----------
     async function envia() {
       if (busy || !sel) return; const t = $('#cv-t'), er = $('#cv-er'); const texto = t.value.trim(); if (!texto) return;
-      busy = true; const r = await chama('conv_enviar', { p_id: sel, p_texto: texto, p_resposta: cita || null }); busy = false;
+      const cit = [...mencSel].filter(([id, nome]) => texto.includes('@' + nome)).map(([id]) => id);
+      busy = true; const r = await chama('conv_enviar', { p_id: sel, p_texto: texto, p_resposta: cita || null, p_mencoes: cit }); busy = false;
       if (!r.ok) { er.textContent = r.erro; er.hidden = false; return; }
-      er.hidden = true; t.value = ''; t.style.height = 'auto'; cita = null; desenhaCita(); await buscaNovas(true);
+      er.hidden = true; t.value = ''; t.style.height = 'auto'; cita = null; mencSel.clear(); desenhaCita(); await buscaNovas(true);
     }
     async function reage(id, emoji) { const r = await chama('conv_reagir', { p_msg: id, p_emoji: emoji }); if (r.ok) await buscaNovas(false); else { erro = r.erro; } }
     async function apaga(id) { if (!confirm('Apagar esta mensagem para todos?')) return; const r = await chama('conv_apagar', { p_msg: id }); if (r.ok) await buscaNovas(false); else { erro = r.erro; } }

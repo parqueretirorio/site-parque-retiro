@@ -1757,6 +1757,9 @@
      "Em **Convite e pessoas**, clique em **Copiar convite** e envie o texto às pessoas (por exemplo, pelo WhatsApp).",
      "Quem abrir o link entra por **cadastro e login**. Se ainda não tem conta, cria o cadastro e espera a aprovação em **Gestão de Responsáveis**. Depois de aprovada, a pessoa entra e cai direto na conversa.",
      "Na conversa, escreva e envie com Enter (Shift + Enter pula a linha). Em **...** na mensagem você reage, responde ou apaga.",
+     "Para **citar alguém**, digite **@** e escolha o nome na lista: a pessoa recebe a mensagem marcada e o aviso \"Você foi citado\".",
+     "Embaixo da sua mensagem aparece **Visto por** com o nome de quem já abriu a conversa (só você vê isso).",
+     "No botão **+** ao lado da caixa de texto, crie uma **Enquete** (2 a 6 opções) ou uma **Confirmar presença** (Presencial, Virtual, Ainda não sei, Não vou). Toque numa opção para votar; toque de novo para tirar o voto.",
      "Para encerrar a entrada por link, use **Desativar convite**; **Gerar novo link** faz o link antigo deixar de valer.",
      "Na aba **Materiais**, qualquer membro adiciona um link (arquivo, foto, vídeo ou página) com título e nota. O administrador da conversa pode deixar fixo o link da **pasta do grupo** no Drive."
     ],
@@ -1764,7 +1767,7 @@
     "cuidados": [
      "Só os membros leem e escrevem; quem não foi convidado não vê a conversa.",
      "Não é criptografia ponta a ponta como a do WhatsApp: quem administra o servidor do Parque tem acesso técnico. Não use para assuntos que exijam sigilo absoluto.",
-     "Avisos no celular: na lista de conversas, toque em \"Ativar avisos neste aparelho\" e aceite as notificações. O aviso mostra só o nome da conversa e \"Nova mensagem\", nunca o texto. No iPhone, instale antes o app na Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá; sem isso o iPhone não recebe avisos. Cada aparelho liga o seu e pode desligar quando quiser.",
+     "Avisos no celular: na lista de conversas, toque em \"Ativar avisos neste aparelho\" e aceite as notificações. O aviso mostra só o nome da conversa e o tipo (\"Nova mensagem\", \"Você foi citado\", \"Nova enquete\" ou \"Confirmação de presença\"), nunca o texto. No iPhone, instale antes o app na Tela de Início (Compartilhar › Adicionar à Tela de Início) e abra por lá; sem isso o iPhone não recebe avisos. Cada aparelho liga o seu e pode desligar quando quiser.",
      "Esta versão não tem anexos nem áudio: as mensagens novas aparecem em poucos segundos com a conversa aberta. Arquivos, fotos e vídeos ficam no Drive ou no YouTube e entram na aba Materiais só como link.",
      "Quem tiver o link aberto de um arquivo pode repassá-lo. Para material reservado, compartilhe a pasta do Drive só com os e-mails dos participantes e deixe os vídeos como \"não listado\".",
      "Se a pessoa já tem conta aprovada, basta abrir o link logada. Quem criou também pode adicionar alguém pelo e-mail em **Convite e pessoas**."

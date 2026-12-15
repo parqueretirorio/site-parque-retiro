@@ -1,7 +1,7 @@
 {
-  "versao": "1.7.4",
+  "versao": "1.8.0",
   "data": "2026-12-15",
   "novidades": [
-    "Início do app: o ZAP agora fica em destaque, no canto de cima à direita, com o número de mensagens novas. Biblioteca e Reunião de Escola desceram"
+    "ZAP: agora dá para citar pessoas com @, ver quem já viu sua mensagem, criar enquetes e pedir confirmação de presença"
   ]
 }

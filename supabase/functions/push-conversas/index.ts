@@ -2,7 +2,7 @@
 // Instalação: nome `push-conversas`, com "Verify JWT" DESLIGADO (quem chama é o gatilho do banco, migração 0034).
 // Segurança:
 //  - só avisa por `mensagem_id` existente e ainda não avisada (a marca `avisado_em` é gravada antes de enviar: no máximo 1 aviso por mensagem);
-//  - o aviso NUNCA leva o texto da mensagem: só o nome da conversa e "Nova mensagem";
+//  - o aviso NUNCA leva o texto da mensagem: só o nome da conversa e "Nova mensagem" (ou "Você foi citado", "Nova enquete", "Confirmação de presença");
 //  - quem escreveu não é avisado; só os membros da conversa são;
 //  - as chaves VAPID são criadas aqui, no primeiro uso, e ficam na tabela `push_config` (sem acesso do navegador).
 import webpush from 'npm:web-push@3.6.7';
@@ -38,23 +38,26 @@ Deno.serve(async (req) => {
 
     // reserva a mensagem: só quem a reservar envia (evita aviso repetido)
     const rv = await sb.from('conversa_mensagens').update({ avisado_em: new Date().toISOString() })
-      .eq('id', id).is('avisado_em', null).is('excluido_em', null).select('conversa_id,autor').maybeSingle();
+      .eq('id', id).is('avisado_em', null).is('excluido_em', null).select('conversa_id,autor,tipo,mencoes').maybeSingle();
     if (!rv.data) return json(200, { ok: true, enviados: 0, motivo: 'já avisada ou inexistente' });
-    const { conversa_id, autor } = rv.data as { conversa_id: string; autor: string };
+    const { conversa_id, autor, tipo, mencoes } = rv.data as { conversa_id: string; autor: string; tipo: string; mencoes: string[] };
+    const citados = new Set<string>(mencoes || []);
 
     const cv = await sb.from('conversas').select('nome').eq('id', conversa_id).maybeSingle();
     const mem = await sb.from('conversa_membros').select('user_id').eq('conversa_id', conversa_id).neq('user_id', autor);
     const ids = (mem.data || []).map((m: any) => m.user_id);
     if (!ids.length) return json(200, { ok: true, enviados: 0, motivo: 'sem outros membros' });
-    const sub = await sb.from('push_inscricoes').select('id,endpoint,p256dh,auth').in('user_id', ids).limit(200);
+    const sub = await sb.from('push_inscricoes').select('id,user_id,endpoint,p256dh,auth').in('user_id', ids).limit(200);
     const alvos = sub.data || [];
 
     webpush.setVapidDetails('mailto:parqueretirorio@gmail.com', k.publica, k.privada);
-    const carga = JSON.stringify({ titulo: (cv.data?.nome as string) || 'ZAP', texto: 'Nova mensagem', tag: 'conv-' + conversa_id, conversa: conversa_id });
+    // o aviso nunca leva o conteúdo: só o tipo (citado, enquete, presença ou mensagem)
+    const rotulo = (uid: string) => citados.has(uid) ? 'Você foi citado' : tipo === 'enquete' ? 'Nova enquete' : tipo === 'presenca' ? 'Confirmação de presença' : 'Nova mensagem';
+    const cargaDe = (uid: string) => JSON.stringify({ titulo: (cv.data?.nome as string) || 'ZAP', texto: rotulo(uid), tag: 'conv-' + conversa_id, conversa: conversa_id });
     let enviados = 0, removidos = 0, falhas = 0;
     await Promise.all(alvos.map(async (s: any) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, carga, { TTL: 86400, urgency: 'normal' });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, cargaDe(s.user_id), { TTL: 86400, urgency: 'normal' });
         enviados++;
       } catch (e: any) {
         if (e && (e.statusCode === 404 || e.statusCode === 410)) { await sb.from('push_inscricoes').delete().eq('id', s.id); removidos++; }
