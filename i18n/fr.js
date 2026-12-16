@@ -886,5 +886,7 @@
 "Receber o Comunicado por e-mail": "Recevoir le Communiqué par e-mail",
 "Seguir o Canal do Parque no WhatsApp": "Suivre la Chaîne du Parc sur WhatsApp",
 "Seguir o Parque no Instagram": "Suivre le Parc sur Instagram",
-"Quer saber como chegar ao Parque? Veja a página <a href=\"como-chegar.html\">Como chegar</a>.": "Vous voulez savoir comment arriver au Parc ? Consultez la page <a href=\"como-chegar.html\">Comment venir</a>."
+"Quer saber como chegar ao Parque? Veja a página <a href=\"como-chegar.html\">Como chegar</a>.": "Vous voulez savoir comment arriver au Parc ? Consultez la page <a href=\"como-chegar.html\">Comment venir</a>.",
+"Para participar ou saber mais, entre em contato pelo WhatsApp do Parque Retiro.": "Pour participer ou en savoir plus, contactez le Parque Retiro via WhatsApp.",
+"Falar pelo WhatsApp": "Écrire sur WhatsApp"
 };

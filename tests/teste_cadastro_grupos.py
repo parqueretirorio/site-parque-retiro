@@ -80,7 +80,7 @@ async def main():
         subs=await pg.evaluate("()=>{const d=[...document.querySelectorAll('.nav-dropdown')].find(x=>x.querySelector(':scope>a').textContent.trim()==='Silo');return [...d.querySelectorAll('a')].map(a=>a.textContent.trim())}")
         ok(subs[:4]==['Silo','Mensagem de Silo','Comunidades da Mensagem','Organismos do Movimento'],f"menu Silo: Mensagem de Silo > Comunidades da Mensagem ({subs})")
         for pgn,t in (('mensagem-de-silo.html','Mensagem de Silo'),('comunidades-da-mensagem.html','Comunidades da Mensagem')):
-            await pg.goto(U+pgn); ok(t in await pg.inner_text('h1') and 'em construção' in (await pg.inner_text('.container')).lower(),f"página {pgn} existe e está em construção")
+            await pg.goto(U+pgn); ok(t in await pg.inner_text('h1') and (('em construção' in (await pg.inner_text('.container')).lower()) or 'Comunidade Quarta Feira' in await pg.inner_text('.container')),f"página {pgn} existe (em construção ou com a Comunidade Quarta Feira)")
         ok(await pg.locator('a[href="blog.html"]').count()>=1,"menu da página nova também tem o Blog")
         await pg.goto(U+"silo.html"); ok(await pg.locator('.container a[href="mensagem-de-silo.html"]').count()==1,"página Silo leva à Mensagem de Silo")
 
