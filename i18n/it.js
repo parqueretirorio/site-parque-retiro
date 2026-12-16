@@ -888,5 +888,11 @@
 "Seguir o Parque no Instagram": "Seguire il Parco su Instagram",
 "Quer saber como chegar ao Parque? Veja a página <a href=\"como-chegar.html\">Como chegar</a>.": "Vuoi sapere come arrivare al Parco? Guarda la pagina <a href=\"como-chegar.html\">Come arrivare</a>.",
 "Para participar ou saber mais, entre em contato pelo WhatsApp do Parque Retiro.": "Per partecipare o saperne di più, contatta il Parque Retiro tramite WhatsApp.",
-"Falar pelo WhatsApp": "Scrivi su WhatsApp"
+"Falar pelo WhatsApp": "Scrivi su WhatsApp",
+"O que é a Mensagem de Silo": "Che cos'è il Messaggio di Silo",
+"A Mensagem de Silo é a proposta espiritual do Humanismo Universalista, inspirada em Silo e aberta a qualquer pessoa. Ela se apresenta em três partes:": "Il Messaggio di Silo è la proposta spirituale dell'Umanesimo Universalista, ispirata a Silo e aperta a chiunque. Si presenta in tre parti:",
+"O Livro (O Olhar Interior): o texto central da Mensagem, para ler e refletir.": "Il Libro (Lo Sguardo Interno): il testo centrale del Messaggio, da leggere e su cui riflettere.",
+"A Experiência: as cerimônias, vividas em comunidade.": "L'Esperienza: le cerimonie, vissute in comunità.",
+"O Caminho: as reflexões diárias, para levar a Mensagem à vida de todos os dias.": "Il Cammino: le riflessioni quotidiane, per portare il Messaggio nella vita di tutti i giorni.",
+"Para ler os textos de Silo, consulte a <a href=\"biblioteca-silo.html\">Biblioteca de Silo</a>.": "Per leggere i testi di Silo, consulta la <a href=\"biblioteca-silo.html\">Biblioteca di Silo</a>."
 };

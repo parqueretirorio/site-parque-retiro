@@ -888,5 +888,11 @@
 "Seguir o Parque no Instagram": "Follow the Park on Instagram",
 "Quer saber como chegar ao Parque? Veja a página <a href=\"como-chegar.html\">Como chegar</a>.": "Want to know how to get to the Park? See the <a href=\"como-chegar.html\">How to get here</a> page.",
 "Para participar ou saber mais, entre em contato pelo WhatsApp do Parque Retiro.": "For more information or to take part, contact the Parque Retiro via WhatsApp.",
-"Falar pelo WhatsApp": "Message us on WhatsApp"
+"Falar pelo WhatsApp": "Message us on WhatsApp",
+"O que é a Mensagem de Silo": "What the Message of Silo is",
+"A Mensagem de Silo é a proposta espiritual do Humanismo Universalista, inspirada em Silo e aberta a qualquer pessoa. Ela se apresenta em três partes:": "Silo's Message is the spiritual proposal of Universalist Humanism, inspired by Silo and open to everyone. It comes in three parts:",
+"O Livro (O Olhar Interior): o texto central da Mensagem, para ler e refletir.": "The Book (The Inner Look): the central text of the Message, to read and reflect on.",
+"A Experiência: as cerimônias, vividas em comunidade.": "The Experience: the ceremonies, lived in community.",
+"O Caminho: as reflexões diárias, para levar a Mensagem à vida de todos os dias.": "The Path: the daily reflections, to bring the Message into everyday life.",
+"Para ler os textos de Silo, consulte a <a href=\"biblioteca-silo.html\">Biblioteca de Silo</a>.": "To read Silo's texts, see the <a href=\"biblioteca-silo.html\">Silo Library</a>."
 };
