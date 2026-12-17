@@ -5,6 +5,56 @@
 // corpo: blocos { h: 'subtítulo' } ou { p: 'parágrafo' } ou { li: ['item', ...] }. Pode usar <strong> e <a href="...">.
 window.PR_NOTICIAS_CONECTA = [
   {
+    id: '2026-12-17',
+    data: '2026-12-17',
+    pt: {
+      titulo: 'ZAP, a apresentação em vídeo de toda a plataforma e novas páginas: a semana de 11 a 17 de dezembro',
+      lide: 'Na semana de 11 a 17 de dezembro, a plataforma ganhou o ZAP, um espaço de conversas privadas, e ficou pronta a apresentação em vídeo, narrada e com legendas, de todo o site e do aplicativo. Duas páginas públicas também foram completadas.',
+      corpo: [
+        { h: 'Apresentação em vídeo de toda a plataforma' },
+        { p: 'Ficou pronta a <strong>apresentação completa da plataforma CONecta Retiro</strong>, em vídeo, com <strong>narração e legendas</strong>, feita para quem tem pouca prática com tecnologia. Ela mostra, passo a passo, cada tela, com o trecho em destaque. São três partes: a <strong>área pública do site</strong>, na ordem do menu do topo; a <strong>área restrita</strong>, com o login e todas as ferramentas; e o <strong>aplicativo no celular</strong>. Para quem quiser ir direto a um assunto, a parte da área restrita começa em <a href="https://youtu.be/nVACfhxNJ3Y?t=1168" target="_blank" rel="noopener">19min28s</a> e a do aplicativo em <a href="https://youtu.be/nVACfhxNJ3Y?t=2140" target="_blank" rel="noopener">35min40s</a>. <a href="https://youtu.be/nVACfhxNJ3Y" target="_blank" rel="noopener">Assista à apresentação completa no YouTube</a>. As imagens usam uma conta de teste e dados de exemplo, sem informações de pessoas reais.' },
+        { h: 'ZAP: conversas dentro da plataforma' },
+        { p: 'As antigas Rodas de Conversa deram lugar ao <strong>ZAP</strong>, um espaço de conversas privadas, com jeito de WhatsApp, dentro do site e do aplicativo. Cada conversa tem um <strong>link de convite</strong>: quem abre o link faz o cadastro ou entra e, com a conta aprovada, já cai na conversa. O ZAP tem respostas, reações, citação de pessoas com @, <strong>enquetes</strong> e <strong>confirmação de presença</strong>. Os arquivos continuam no Drive do Parque, e o ZAP guarda só o link. No celular, ele pode <strong>avisar quando chega mensagem nova</strong>, sem mostrar o texto; no iPhone, isso exige instalar o aplicativo na Tela de Início. Já foram criadas as conversas <strong>Mestres</strong>, <strong>Parque Retiro</strong>, <strong>Construção</strong>, <strong>Manutenção</strong> e <strong>2027 - Abertura de Escola</strong>. Esta novidade está em fase de teste: falta confirmar o uso com várias pessoas ao mesmo tempo e os avisos em celulares reais.' },
+        { h: 'Compartilhar as notícias' },
+        { p: 'Cada notícia agora tem botões para <strong>compartilhar</strong> por WhatsApp, e-mail ou copiando o texto e o link, para que mais gente saiba do que acontece no Parque.' },
+        { h: 'Páginas públicas completadas' },
+        { li: [
+          '<strong>Comunidades da Mensagem:</strong> a página deixou de estar em construção e apresenta a <strong>Comunidade Quarta Feira</strong>. Para participar ou saber mais, basta falar pelo WhatsApp do Parque Retiro.',
+          '<strong>Mensagem de Silo:</strong> ganhou uma breve definição, com as três partes da proposta: o Livro, a Experiência e o Caminho.'
+        ] },
+        { h: 'Ajuda para quem chega' },
+        { p: 'Quem recebe um convite agora encontra, na tela de entrada, orientações sobre o cadastro, a aprovação e a instalação do aplicativo. A Ajuda do aplicativo também ganhou um assunto sobre o ZAP.' },
+        { h: 'Encontro Estacional de Verão' },
+        { p: 'O <strong>Encontro Estacional de Verão</strong> já está cadastrado na lista de Atividades do site. Será em <strong>20 de dezembro</strong> e será também a apresentação oficial da plataforma.' },
+        { h: 'Como participar' },
+        { p: 'A frente de ação CONecta Retiro continua toda quinta-feira, às 19h.' }
+      ]
+    },
+    es: {
+      titulo: 'ZAP, la presentación en video de toda la plataforma y nuevas páginas: la semana del 11 al 17 de diciembre',
+      lide: 'En la semana del 11 al 17 de diciembre, la plataforma estrenó el ZAP, un espacio de conversaciones privadas, y quedó lista la presentación en video, narrada y con subtítulos, de todo el sitio y de la aplicación. También se completaron dos páginas públicas.',
+      corpo: [
+        { h: 'Presentación en video de toda la plataforma' },
+        { p: 'Quedó lista la <strong>presentación completa de la plataforma CONecta Retiro</strong>, en video, con <strong>narración y subtítulos</strong>, pensada para quien tiene poca práctica con la tecnología. Muestra, paso a paso, cada pantalla, con el fragmento resaltado. Son tres partes: el <strong>área pública del sitio</strong>, en el orden del menú superior; el <strong>área restringida</strong>, con el inicio de sesión y todas las herramientas; y la <strong>aplicación en el celular</strong>. Para ir directo a un tema, la parte del área restringida empieza en <a href="https://youtu.be/nVACfhxNJ3Y?t=1168" target="_blank" rel="noopener">19 min 28 s</a> y la de la aplicación en <a href="https://youtu.be/nVACfhxNJ3Y?t=2140" target="_blank" rel="noopener">35 min 40 s</a>. <a href="https://youtu.be/nVACfhxNJ3Y" target="_blank" rel="noopener">Mira la presentación completa en YouTube</a>. Las imágenes usan una cuenta de prueba y datos de ejemplo, sin información de personas reales. El video está en portugués.' },
+        { h: 'ZAP: conversaciones dentro de la plataforma' },
+        { p: 'Las antiguas Ruedas de conversación dieron lugar al <strong>ZAP</strong>, un espacio de conversaciones privadas, con aspecto de WhatsApp, dentro del sitio y de la aplicación. Cada conversación tiene un <strong>enlace de invitación</strong>: quien abre el enlace se registra o inicia sesión y, con la cuenta aprobada, entra directamente a la conversación. El ZAP tiene respuestas, reacciones, mención de personas con @, <strong>encuestas</strong> y <strong>confirmación de asistencia</strong>. Los archivos siguen en el Drive del Parque y el ZAP guarda solo el enlace. En el celular puede <strong>avisar cuando llega un mensaje nuevo</strong>, sin mostrar el texto; en el iPhone, esto exige instalar la aplicación en la pantalla de inicio. Ya se crearon las conversaciones <strong>Mestres</strong>, <strong>Parque Retiro</strong>, <strong>Construção</strong>, <strong>Manutenção</strong> y <strong>2027 - Abertura de Escola</strong>. Esta novedad está en fase de prueba: falta confirmar el uso con varias personas al mismo tiempo y los avisos en celulares reales.' },
+        { h: 'Compartir las noticias' },
+        { p: 'Cada noticia ahora tiene botones para <strong>compartir</strong> por WhatsApp, correo electrónico o copiando el texto y el enlace, para que más gente conozca lo que sucede en el Parque.' },
+        { h: 'Páginas públicas completadas' },
+        { li: [
+          '<strong>Comunidades del Mensaje:</strong> la página dejó de estar en construcción y presenta la <strong>Comunidad Quarta Feira</strong>. Para participar o saber más, basta escribir al WhatsApp del Parque Retiro.',
+          '<strong>Mensaje de Silo:</strong> ganó una breve definición, con las tres partes de la propuesta: el Libro, la Experiencia y el Camino.'
+        ] },
+        { h: 'Ayuda para quien llega' },
+        { p: 'Quien recibe una invitación ahora encuentra, en la pantalla de entrada, orientaciones sobre el registro, la aprobación y la instalación de la aplicación. La Ayuda de la aplicación también incorporó un tema sobre el ZAP.' },
+        { h: 'Encuentro Estacional de Verano' },
+        { p: 'El <strong>Encuentro Estacional de Verano</strong> ya está registrado en la lista de Actividades del sitio. Será el <strong>20 de diciembre</strong> y será también la presentación oficial de la plataforma.' },
+        { h: 'Cómo participar' },
+        { p: 'El frente de acción CONecta Retiro continúa todos los jueves, a las 19 h (hora de Brasil).' }
+      ]
+    }
+  },
+  {
     id: '2026-12-10',
     data: '2026-12-10',
     pt: {
