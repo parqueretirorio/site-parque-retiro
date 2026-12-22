@@ -27,7 +27,7 @@ async def main():
         ok('Alojamento' in await pg.inner_text('[data-tab=reservas]'),"aba de reservas agora se chama Alojamento")
         ok((await pg.inner_text('[data-tab=reservas]')).strip()=='Alojamento' and await pg.locator('text=Reservas de Alojamento').count()==0 and await pg.locator('text=Apenas Alojamento').count()==0,"os nomes antigos não aparecem no menu")
         for k,n in [('construcao','Construção'),('manutencao','Manutenção'),('traducoes','Traduções')]:
-            ok(await pg.evaluate(f"!!document.querySelector('.area-col[data-area=com] [data-tab={k}]')"),f"{n} está em Comissões Parque Retiro")
+            ok(await pg.evaluate(f"!!document.querySelector('.area-col[data-area=adm] [data-tab={k}]')"),f"{n} está em Administração")
             ok(await pg.evaluate(f"!document.querySelector('[data-tab={k}]').closest('.area-grupo')"),f"{n} fica direto em Comissões (fora de grupos)")
             ok(n in await pg.inner_text(f'[data-tab={k}]'),f"rótulo da aba: {n}")
         # Construção

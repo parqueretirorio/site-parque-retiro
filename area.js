@@ -1588,7 +1588,7 @@ const AREAS = [
   { id: 'com', nome: 'Comissões Parque Retiro', icone: 'fa-users', desc: 'Ferramentas de cada comissão do Parque' },
   { id: 'adm', nome: 'Administração', icone: 'fa-user-shield', desc: 'Finanças, inventário, responsáveis e segurança' }
 ];
-const AREA_DE = { enc_livros: 'com', contatos: 'com', acervo: 'com', zoom: 'com', reservas: 'com', estela: 'com', album: 'com', inventario: 'adm', patrimonio: 'adm', compras: 'adm', documentos: 'com', comunicacao: 'com', lojinha: 'com', rifa: 'com', vaquinha: 'com', voluntarios: 'com', jardinagem: 'com', construcao: 'com', manutencao: 'com', traducoes: 'com', atividades: 'com', campanha: 'com', reuniao: 'com', grupos: 'com', conversas: 'com', multiuso: 'com', ajude: 'com', vol_acoes: 'com', contas: 'adm', users: 'adm', mapa: 'adm', docip: 'adm', backup: 'adm', relatorios: 'adm', central_ajuda: 'adm' };
+const AREA_DE = { enc_livros: 'com', contatos: 'com', acervo: 'com', zoom: 'com', reservas: 'com', estela: 'com', album: 'com', inventario: 'adm', patrimonio: 'adm', compras: 'adm', documentos: 'com', comunicacao: 'com', lojinha: 'com', rifa: 'com', vaquinha: 'com', voluntarios: 'com', jardinagem: 'com', construcao: 'adm', manutencao: 'adm', traducoes: 'com', atividades: 'com', campanha: 'com', reuniao: 'com', grupos: 'com', conversas: 'com', multiuso: 'com', ajude: 'com', vol_acoes: 'com', contas: 'adm', users: 'adm', mapa: 'adm', docip: 'adm', backup: 'adm', relatorios: 'adm', central_ajuda: 'adm' };
 /* Ajude o Parque (dentro de Comissões Parque Retiro): visão geral de todas as vias de ajudar o Parque, na mesma ordem da área pública. */
 const AJUDE_CARTOES = [
   ['lojinha', 'fa-store', 'Lojinha', 'Produtos artesanais do Parque: estoque, vendas e relatório.'],
@@ -1652,7 +1652,7 @@ ELEMENTOS.forEach(([id, nome, ic]) => {
 
 /* Internet e Contingência: o que fazer quando a internet do Parque cai. Todos leem; Editor e Administrador preenchem os campos e o registro de chamados.
    Guarda um único registro { id: 'internet', campos, chamados } na coleção 'elementos' (sem mudança no banco). Sem senhas e sem dados de pagamento. */
-AREA_DE.internet = 'com';
+AREA_DE.internet = 'adm';
 V.internet = (me, root) => {
   const edita = NIV[me.nivel] >= 3;
   const reg = () => db.get('elementos', []).find(x => x.id === 'internet') || {};
