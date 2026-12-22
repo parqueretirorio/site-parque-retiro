@@ -1427,7 +1427,7 @@ V.contatos = (me, root) => {
 ['construcao', 'manutencao', 'traducoes'].forEach(k => {
   V[k] = (me, root) => {
     if (!window.PR_COMISSOES_INTERNAS) { root.innerHTML = '<p class="vazio">Não foi possível carregar as comissões internas (arquivo comissoes-internas.js).</p>'; return; }
-    window.PR_COMISSOES_INTERNAS.abrir(k, me, root, ajudaModulos());
+    window.PR_COMISSOES_INTERNAS.abrir(k, me, root, k === 'manutencao' ? Object.assign({}, ajudaModulos(), { abaExtra: { id: 'internet', nome: 'Internet e Contingência', abrir: el => V.internet(me, el) } }) : ajudaModulos());
   };
 });
 V.multiuso = (me, root) => {

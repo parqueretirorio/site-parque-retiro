@@ -80,7 +80,8 @@ window.PR_COMISSOES_INTERNAS = {
     const badge = s => `<span class="badge-status ${concluido(s) ? 'badge-disponivel' : s === 'Adiado' ? 'badge-emprestado' : 'badge-pend'}">${esc(s)}</span>`;
     const periodo = p => p.inicio || p.fim ? `${p.inicio ? fmtData(p.inicio) : '-'}${p.fim ? ' a ' + fmtData(p.fim) : ''}` : '-';
     const aviso = () => S.msg ? `<p class="tip-box" role="status">${esc(S.msg)}</p>` : '';
-    const SUB = [['itens', C.aba], ['docs', 'Documentos'], ['resumo', 'Resumo']];
+    const EXTRA = id === 'manutencao' && H.abaExtra ? H.abaExtra : null; // aba extra da Manutenção: Internet e Contingência
+    const SUB = [['itens', C.aba]].concat(EXTRA ? [[EXTRA.id, EXTRA.nome]] : [], [['docs', 'Documentos'], ['resumo', 'Resumo']]);
     const soLeitura = `Somente quem é responsável pela comissão ${C.nome} (ou o administrador) altera.`;
 
     const entrada = (c, v) => {
@@ -195,7 +196,7 @@ window.PR_COMISSOES_INTERNAS = {
       root.innerHTML = `<div class="tabs sub" role="tablist">${SUB.map(t => `<button class="tab-btn${t[0] === S.sub ? ' active' : ''}" data-s="${t[0]}">${esc(t[1])}</button>`).join('')}</div><div id="ci-sub"></div>`;
       root.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.sub = b.dataset.s; S.edit = ''; S.fil = ''; S.msg = ''; draw(); });
       const el = $('#ci-sub', root);
-      S.sub === 'docs' ? abaDocs(el) : S.sub === 'resumo' ? resumo(el) : abaItens(el);
+      EXTRA && S.sub === EXTRA.id ? EXTRA.abrir(el) : S.sub === 'docs' ? abaDocs(el) : S.sub === 'resumo' ? resumo(el) : abaItens(el);
     };
     draw();
   }
