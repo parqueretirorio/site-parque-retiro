@@ -1621,7 +1621,7 @@ const AJUDE_FUNC = ['lojinha', 'rifa', 'vaquinha', 'voluntario'];
 /* Ferramentas que a pessoa pode abrir (usada pelo painel e pelo app CONecta Retiro): [id, ícone, nome, nível, regra, área, grupo] */
 function abasDe(me) {
   const n = NIV[me.nivel];
-  return [['acervo', 'fa-book-reader', 'Biblioteca', 1], ['zoom', 'fa-video', 'Zoom', 1], ['contas', 'fa-calculator', 'Prestação de Contas', 1, 'financeiro'], ['compras', 'fa-shopping-cart', 'Compras e Orçamento', 1, m => tem(m, 'financeiro') || tem(m, 'compras') || tem(m, 'solicitante')], ['enc_livros', 'fa-bookmark', 'Encomendas de livros', 1, m => m.nivel !== 'administrador' && !!window.PR_ENCOMENDA && window.PR_ENCOMENDA.responsavelDe(m, db).length > 0], ['users', 'fa-users-cog', 'Gestão de Responsáveis', 4], ['mapa', 'fa-shield-alt', 'Mapa de Contas', 4], ['docip', 'fa-folder-open', 'Documentação IP', 4], ['backup', 'fa-database', 'Backup e Segurança', 4], ['reservas', 'fa-bed', 'Alojamento', 1, 'reservas'], ['estela', 'fa-monument', 'Estela', 1, 'estela'], ...ELEMENTOS.map(([id, nome, ic]) => ['el_' + id, ic, nome, 1]), ['album', 'fa-images', 'Álbum Parque Retiro', 1], ['inventario', 'fa-boxes', 'Inventário', 1], ['patrimonio', 'fa-landmark', 'Patrimônio', 1, 'inventario'], ['documentos', 'fa-folder-open', 'Documentos e Calendários', 1], ['atividades', 'fa-calendar-check', 'Atividades', 1], ['campanha', 'fa-flag', 'Campanha Punta de Vacas', 1, m => tem(m, 'financeiro') || tem(m, 'atividades')], ['reuniao', 'fa-users', 'Reunião de Escola', 1], /* Rodas de Conversa descontinuadas em 15/12/2026 (substituídas pelo ZAP): saem do menu; código (grupos.js) e dados ficam guardados */ ['conversas', 'fa-comment-dots', 'ZAP', 1], ['multiuso', 'fa-th-large', 'Multiuso', 1, 'multiuso'], ['comunicacao', 'fa-bullhorn', 'CONecta Comunicação', 1, m => tem(m, 'comunicacao') || !!(window.PR_COM_REGRAS && window.PR_COM_REGRAS.temAcesso(m, db))], ['contatos', 'fa-address-book', 'Lista de contato', 1, 'comunicacao'], ['ajude', 'fa-hand-holding-heart', 'Ajude o Parque (visão geral)', 1, m => AJUDE_FUNC.some(f => tem(m, f))], ['lojinha', 'fa-store', 'Lojinha', 1, 'lojinha'], ['rifa', 'fa-ticket-alt', 'Rifa Solidária', 1, 'rifa'], ['vaquinha', 'fa-hands-helping', 'Vaquinha Coletiva', 1, 'vaquinha'], ['voluntarios', 'fa-hands-helping', 'Voluntários inscritos', 1, 'voluntario'], ['vol_acoes', 'fa-clipboard-list', 'Ações de Voluntário', 1, 'voluntario'], ['jardinagem', 'fa-seedling', 'Jardinagem / Área Externa', 1, 'jardinagem'], ['construcao', 'fa-hard-hat', 'Construção', 1, 'construcao'], ['manutencao', 'fa-tools', 'Manutenção', 1, 'manutencao'], ['traducoes', 'fa-language', 'Traduções', 1, 'traducoes'], ['relatorios', 'fa-chart-line', 'Relatórios Consolidados', 1, m => !!window.PR_RELATORIOS && window.PR_RELATORIOS.modulos(m, ajudaModulos()).length > 0], ['central_ajuda', 'fa-question-circle', 'Central de Ajuda', 1, 'ajuda']].map(t => [t[0], t[1], t[2], t[3], t[4], AREA_DE[t[0]], GRUPO_DE[t[0]]]).filter(t => n >= t[3] && (!t[4] || (typeof t[4] === 'function' ? t[4](me) : tem(me, t[4]))));
+  return [['acervo', 'fa-book-reader', 'Biblioteca', 1], ['zoom', 'fa-video', 'Zoom', 1], ['contas', 'fa-calculator', 'Prestação de Contas', 1, 'financeiro'], ['compras', 'fa-shopping-cart', 'Compras e Orçamento', 1, m => tem(m, 'financeiro') || tem(m, 'compras') || tem(m, 'solicitante')], ['enc_livros', 'fa-bookmark', 'Encomendas de livros', 1, m => m.nivel !== 'administrador' && !!window.PR_ENCOMENDA && window.PR_ENCOMENDA.responsavelDe(m, db).length > 0], ['users', 'fa-users-cog', 'Gestão de Responsáveis', 4], ['mapa', 'fa-shield-alt', 'Mapa de Contas', 4], ['docip', 'fa-folder-open', 'Documentação IP', 4], ['backup', 'fa-database', 'Backup e Segurança', 4], ['reservas', 'fa-bed', 'Alojamento', 1, 'reservas'], ['estela', 'fa-monument', 'Estela', 1, 'estela'], ...ELEMENTOS.map(([id, nome, ic]) => ['el_' + id, ic, nome, 1]), ['album', 'fa-images', 'Álbum Parque Retiro', 1], ['inventario', 'fa-boxes', 'Inventário', 1], ['patrimonio', 'fa-landmark', 'Patrimônio', 1, 'inventario'], ['documentos', 'fa-folder-open', 'Documentos e Calendários', 1], ['atividades', 'fa-calendar-check', 'Atividades', 1], ['campanha', 'fa-flag', 'Campanha Punta de Vacas', 1, m => tem(m, 'financeiro') || tem(m, 'atividades')], ['reuniao', 'fa-users', 'Reunião de Escola', 1], /* Rodas de Conversa descontinuadas em 15/12/2026 (substituídas pelo ZAP): saem do menu; código (grupos.js) e dados ficam guardados */ ['conversas', 'fa-comment-dots', 'ZAP', 1], ['multiuso', 'fa-th-large', 'Multiuso', 1, 'multiuso'], ['comunicacao', 'fa-bullhorn', 'CONecta Comunicação', 1, m => tem(m, 'comunicacao') || !!(window.PR_COM_REGRAS && window.PR_COM_REGRAS.temAcesso(m, db))], ['contatos', 'fa-address-book', 'Lista de contato', 1, 'comunicacao'], ['ajude', 'fa-hand-holding-heart', 'Ajude o Parque (visão geral)', 1, m => AJUDE_FUNC.some(f => tem(m, f))], ['lojinha', 'fa-store', 'Lojinha', 1, 'lojinha'], ['rifa', 'fa-ticket-alt', 'Rifa Solidária', 1, 'rifa'], ['vaquinha', 'fa-hands-helping', 'Vaquinha Coletiva', 1, 'vaquinha'], ['voluntarios', 'fa-hands-helping', 'Voluntários inscritos', 1, 'voluntario'], ['vol_acoes', 'fa-clipboard-list', 'Ações de Voluntário', 1, 'voluntario'], ['jardinagem', 'fa-seedling', 'Jardinagem / Área Externa', 1, 'jardinagem'], ['construcao', 'fa-hard-hat', 'Construção', 1, 'construcao'], ['manutencao', 'fa-tools', 'Manutenção', 1, 'manutencao'], ['internet', 'fa-wifi', 'Internet e Contingência', 1], ['traducoes', 'fa-language', 'Traduções', 1, 'traducoes'], ['relatorios', 'fa-chart-line', 'Relatórios Consolidados', 1, m => !!window.PR_RELATORIOS && window.PR_RELATORIOS.modulos(m, ajudaModulos()).length > 0], ['central_ajuda', 'fa-question-circle', 'Central de Ajuda', 1, 'ajuda']].map(t => [t[0], t[1], t[2], t[3], t[4], AREA_DE[t[0]], GRUPO_DE[t[0]]]).filter(t => n >= t[3] && (!t[4] || (typeof t[4] === 'function' ? t[4](me) : tem(me, t[4]))));
 }
 ELEMENTOS.forEach(([id, nome, ic]) => {
   const k = 'el_' + id; AREA_DE[k] = 'com'; GRUPO_DE[k] = 'elementos';
@@ -1648,6 +1648,85 @@ ELEMENTOS.forEach(([id, nome, ic]) => {
     draw();
   };
 });
+
+
+/* Internet e Contingência: o que fazer quando a internet do Parque cai. Todos leem; Editor e Administrador preenchem os campos e o registro de chamados.
+   Guarda um único registro { id: 'internet', campos, chamados } na coleção 'elementos' (sem mudança no banco). Sem senhas e sem dados de pagamento. */
+AREA_DE.internet = 'com';
+V.internet = (me, root) => {
+  const edita = NIV[me.nivel] >= 3;
+  const reg = () => db.get('elementos', []).find(x => x.id === 'internet') || {};
+  const CAMPOS = [
+    ['cliente', 'Número do cliente ou do contrato na Leste', 'Veja no aplicativo ou na fatura da Leste. Não escreva senhas.'],
+    ['autorizados', 'Pessoas autorizadas a falar com a Leste em nome do titular', 'Nome e WhatsApp. A Leste pode pedir que quem liga seja a pessoa cadastrada.'],
+    ['equipamento', 'Onde fica o equipamento (fibra e roteador)', 'Descreva o lugar e como chegar. Quem abre o chamado precisa achar o aparelho.'],
+    ['wifi', 'Nome do Wi-Fi do Parque e onde está guardada a senha', 'Escreva só o nome da rede e o lugar onde a senha está guardada. Nunca a senha.'],
+    ['planob', 'Plano B enquanto a internet estiver fora', 'Por exemplo: usar o celular como roteador, de quem, e para quais tarefas essenciais.']
+  ];
+  const draw = (msg = '') => {
+    const r = reg(), c = r.campos || {}, ch = r.chamados || [];
+    const campo = ([k, rot, dica]) => `<div class="form-row"><label for="in-${k}">${esc(rot)}</label>
+      <textarea id="in-${k}" rows="3" maxlength="1000" placeholder="${esc(dica)}" ${edita ? '' : 'readonly'}>${esc(c[k] || '')}</textarea></div>`;
+    root.innerHTML = `<h3><i class="fas fa-wifi"></i> Internet e Contingência</h3>
+      <p class="tip-box" role="note"><strong>A internet do Parque caiu?</strong> Siga os passos abaixo, na ordem. Qualquer pessoa pode fazer isso. Não é preciso mexer em configurações.</p>
+      <h4>O que fazer, passo a passo</h4>
+      <ol>
+        <li><strong>Confira o básico.</strong> Veja se há luz no local e se o equipamento da fibra e o roteador estão ligados na tomada, com as luzinhas acesas. Veja se o problema é só em um aparelho ou em todos.</li>
+        <li><strong>Desligue e ligue de novo.</strong> Tire o roteador da tomada, espere 30 segundos e ligue. Espere 5 minutos. Esta é uma orientação geral, e o procedimento do equipamento do Parque deve ser confirmado com a Leste.</li>
+        <li><strong>Fale com a Leste.</strong> Use o WhatsApp ou o telefone abaixo, diga que é o Parque de Estudo e Reflexão Retiro, informe o endereço de instalação e o titular, e descreva o problema. <strong>Anote o número do protocolo.</strong></li>
+        <li><strong>Peça a visita técnica</strong> se o problema continuar. Informe a pessoa que estará no local para receber o técnico.</li>
+        <li><strong>Avise no ZAP</strong>, nas conversas Manutenção e Parque Retiro: o que aconteceu, o número do protocolo e a previsão dada.</li>
+        <li><strong>Use o plano B</strong> descrito mais abaixo para as tarefas essenciais, até a internet voltar.</li>
+      </ol>
+      <h4>Contatos da Leste Telecom</h4>
+      <ul>
+        <li>Telefone e WhatsApp: <a href="tel:+552120201300">(21) 2020-1300</a> · <a href="https://wa.me/552120201300" target="_blank" rel="noopener">abrir no WhatsApp</a></li>
+        <li>Telefone secundário: <a href="tel:+552139400130">(21) 3940-0130</a></li>
+        <li>E-mail: <a href="mailto:sac@lestetelecom.com.br">sac@lestetelecom.com.br</a></li>
+        <li>0800 053 1300: <em>a confirmar</em> (consta em uma busca, mas não no site da Leste).</li>
+      </ul>
+      <p class="vazio">Pelo FAQ da Leste (conferido em 22/12/2026): o atendimento online funciona 24 horas, e o prazo para a visita técnica é de até 48 horas úteis. Se os canais mudarem, peça a um administrador para atualizar esta tela.</p>
+      <h4>Dados do serviço (para informar à Leste)</h4>
+      <ul>
+        <li><strong>Provedor:</strong> Leste Telecom (Leste Flu Serviços de Telecom Ltda., CNPJ 02.533.755/0001-87)</li>
+        <li><strong>Plano:</strong> Leste 800 Mega, residencial, fibra óptica</li>
+        <li><strong>Titular do contrato:</strong> Instituto Pangeia, CNPJ 13.102.436/0001-33</li>
+        <li><strong>Endereço de instalação:</strong> Estrada do Retiro, 28A, Retiro, Maricá, RJ, CEP 24911-850</li>
+      </ul>
+      <form id="fin" class="form-reserva" novalidate>
+        <h4>Informações do Parque</h4>
+        ${CAMPOS.map(campo).join('')}
+        ${r.atualizadoEm ? `<p class="vazio">Última atualização: ${esc(fmtData(r.atualizadoEm))}${r.por ? ' por ' + esc(r.por) : ''}.</p>` : ''}
+        ${msg ? `<p class="tip-box" role="status">${esc(msg)}</p>` : ''}
+        ${edita ? '<button class="btn-visit btn-large"><i class="fas fa-save"></i> Salvar informações</button>' : '<p class="vazio">Somente Editores e Administradores alteram estas informações. Se algum campo estiver vazio, avise no ZAP.</p>'}
+      </form>
+      <h4>Registro de chamados</h4>
+      ${ch.length ? `<ul class="rc-lista">${ch.slice().reverse().map(x => `<li><strong>${esc(fmtData(x.data))}</strong> · protocolo ${esc(x.protocolo || 'sem número')} · aberto por ${esc(x.quem || '')}. ${esc(x.resultado || '')}</li>`).join('')}</ul>` : '<p class="vazio">Nenhum chamado registrado ainda.</p>'}
+      ${edita ? `<form id="fch" class="form-reserva" novalidate>
+        <div class="form-row"><label for="ch-p">Número do protocolo</label><input id="ch-p" maxlength="60"></div>
+        <div class="form-row"><label for="ch-q">Aberto por</label><input id="ch-q" maxlength="80" value="${esc(me.nome || '')}"></div>
+        <div class="form-row"><label for="ch-r">O que aconteceu e como terminou</label><textarea id="ch-r" rows="3" maxlength="600"></textarea></div>
+        <button class="btn-visit"><i class="fas fa-plus"></i> Registrar chamado</button></form>` : '<p class="vazio">Quem abrir um chamado avisa no ZAP, e um editor registra aqui.</p>'}`;
+    const grava = (campos, chamados, m) => {
+      const l = db.get('elementos', []).filter(x => x.id !== 'internet');
+      l.push({ id: 'internet', campos, chamados, atualizadoEm: hoje(), por: me.nome });
+      db.set('elementos', l); draw(m);
+    };
+    if (edita) {
+      $('#fin', root).onsubmit = e => {
+        e.preventDefault(); const n = {}; CAMPOS.forEach(([k]) => { n[k] = $('#in-' + k, root).value.trim(); });
+        grava(n, reg().chamados || [], 'Informações salvas.');
+      };
+      $('#fch', root).onsubmit = e => {
+        e.preventDefault(); const p = $('#ch-p', root).value.trim(), rs = $('#ch-r', root).value.trim();
+        if (!p && !rs) return;
+        const x = { data: hoje(), protocolo: p, quem: $('#ch-q', root).value.trim(), resultado: rs };
+        grava((reg().campos || {}), (reg().chamados || []).concat([x]), 'Chamado registrado.');
+      };
+    }
+  };
+  draw();
+};
 
 /* ---------- Páginas ---------- */
 function painel() {
